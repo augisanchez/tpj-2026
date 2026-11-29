@@ -1,10 +1,13 @@
+/* Heads the latest-stories strip: the sentence, then the counts row,
+   then (in app/page.tsx) the strip itself. */
 .section {
   padding: 0 var(--gutter);
+  margin-bottom: var(--space-block);
 }
 
-/* The intro line, centred, in Inter Medium. Inter runs wider than the
-   condensed display face, so it sets a step smaller with a little more
-   leading; balanced lines keep the centred rag even. */
+/* The intro line in Inter Medium, left-aligned like every other
+   section head. Inter runs wider than the condensed display face, so
+   it sets a step smaller with a little more leading. */
 .statement {
   font-family: var(--font-ui), system-ui, sans-serif;
   font-weight: 500;
@@ -12,14 +15,106 @@
   line-height: 1.3;
   letter-spacing: -0.02em;
   color: var(--text);
-  text-align: center;
-  text-wrap: balance;
-  margin: 0 auto;
-  max-width: 36ch;
+  text-wrap: pretty;
+  margin: 0;
+  max-width: 30ch;
 }
 
-@media (max-width: 768px) {
-  .statement {
-    max-width: none;
+/* Counts on the left, See everything on the right, on one baseline.
+   On narrow screens the link drops under the counts. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-top: var(--space-element);
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-size: var(--text-caption);
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.counts li + li::before {
+  content: "·";
+  padding: 0 0.6em;
+  color: var(--muted);
+}
+
+/* Phones: the dotted line would wrap with a stray dot at a line start,
+   so the counts sit in two columns instead. */
+@media (max-width: 640px) {
+  .counts {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 4px 24px;
+  }
+  .counts li + li::before {
+    content: none;
+  }
+}
+
+.count {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 160ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .count:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+.count:focus-visible,
+.all:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.all {
+  /* 36px tall hit area (WCAG 2.5.8) without moving the layout. */
+  padding-block: 8px;
+  margin-block: -8px;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.arrow {
+  display: inline-block;
+  transition: transform 200ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .all:hover .arrow {
+    transform: translateX(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .count,
+  .arrow {
+    transition: none;
   }
 }

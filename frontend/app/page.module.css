@@ -23,54 +23,6 @@
   width: 100%;
 }
 
-/* Section header pattern shared with ThemeBrowser. Link sits inline
-   next to the title, sharing the baseline. flex-wrap drops the link
-   below on narrow viewports. */
-.sectionHeader {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin: 0 0 var(--space-element);
-}
-
-.eyebrow {
-  font-family: var(--font-display), Impact, sans-serif;
-  font-weight: 700;
-  font-size: clamp(28px, 1rem + 1.8vw, 80px); /* caps ~3556 */
-  line-height: var(--leading-display);
-  letter-spacing: -0.02em;
-  color: var(--text);
-  margin: 0;
-}
-
-.exploreLink {
-  /* 36px tall hit area (WCAG 2.5.8) without moving the layout. */
-  padding-block: 8px;
-  margin-block: -8px;
-  font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text);
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.exploreArrow {
-  display: inline-block;
-  transition: transform 200ms ease-out;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .exploreLink:hover .exploreArrow {
-    transform: translateX(4px);
-  }
-}
-
 /* Latest grid: 3 across at tablet+, 1 on mobile. Clean single row at
    every breakpoint above mobile — no hide/show trickery needed. */
 .latestGrid {

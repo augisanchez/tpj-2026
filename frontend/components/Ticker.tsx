@@ -131,13 +131,16 @@ export function Ticker({ items, label = "Latest stories", speed = 40 }: Props) {
                 />
               </span>
               <span className={styles.title}>{item.title}</span>
-              {/* Every label is two lines. Interviews are titled with the
-                  name, so their second line names the type instead of
-                  repeating it. */}
+              {/* Every label is two lines. The second names the story
+                  type, so the strip shows the range the statement above
+                  promises, then the photographer. Interviews are titled
+                  with the name, so they don't repeat it. */}
               {(() => {
                 const credit = creditFor(item.title, item.photographer);
                 const type = typeOf(item.href);
-                const line = credit ? item.photographer : type ? typeLabel(type) : null;
+                const line = [type ? typeLabel(type) : null, credit ? item.photographer : null]
+                  .filter(Boolean)
+                  .join(" · ");
                 return line ? <span className={styles.photographer}>{line}</span> : null;
               })()}
             </Link>

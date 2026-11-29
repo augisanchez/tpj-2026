@@ -1,4 +1,3 @@
-import Link from "@/components/SmartLink";
 import { ArchiveMosaic, type MosaicTile } from "@/components/ArchiveMosaic";
 import { HomepageHeroCarousel, type HeroSlide } from "@/components/HomepageHeroCarousel";
 import { InterviewQuoteRotator } from "@/components/InterviewQuoteRotator";
@@ -282,21 +281,11 @@ export default async function Home() {
 
       <ScrollCue />
 
-      <PurposeStatement />
-
-      {tickerItems.length > 0 && (
-        <div>
-          <div className={`${styles.wideSection} ${styles.sectionHeader}`}>
-            <Link href="/explore" className={styles.exploreLink}>
-              See everything
-              <span className={styles.exploreArrow} aria-hidden="true">
-                →
-              </span>
-            </Link>
-          </div>
-          <Ticker items={tickerItems} />
-        </div>
-      )}
+      {/* What TPJ is, what's in it, then the latest of it: one block. */}
+      <div>
+        <PurposeStatement counts={archiveCounts} />
+        {tickerItems.length > 0 && <Ticker items={tickerItems} />}
+      </div>
 
       <RandomBand />
 
