@@ -8,6 +8,7 @@ import {
   capDensity,
 } from "./cdn";
 import { decodeHtmlEntities } from "./text-utils";
+import { fixBodyLinks } from "./body-links";
 
 /** Any absolute (or protocol-relative) link into a WordPress uploads
  *  folder on the old hosts. After cutover the live domain serves this
@@ -199,7 +200,7 @@ export function prepareArticleBodyHtml(html: string, opts: { credit?: string | n
   let title = opts.title ? decodeHtmlEntities(opts.title).trim() : null;
   // Interviews are titled with the person's name: "by Sacha Lecca" alone.
   if (title && credit && title.toLowerCase().includes(credit.toLowerCase())) title = null;
-  const withImages = rewriteArticleBodyImages(fillEmptyAlt(rewriteMediaUrlsInHtml(html), credit, title));
+  const withImages = rewriteArticleBodyImages(fillEmptyAlt(fixBodyLinks(rewriteMediaUrlsInHtml(html)), credit, title));
   if (!isCdnEnabled()) return withImages;
   // Everything else that links into uploads (full-size links, video
   // sources, posters) goes to the original file on the CDN.

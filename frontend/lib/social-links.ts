@@ -63,6 +63,10 @@ function platformOf(host: string): SocialField | null {
 export function normalizeSocialUrl(raw: string | null | undefined, field: SocialField): string | null {
   let v = (raw ?? "").trim().replace(/^[<"'(]+|[>"')]+$/g, "").replace(/\s+/g, "");
   if (!v) return null;
+  // A URL pasted after a prefix or another URL
+  // ("instagram.com/https://www.instagram.com/x"): keep the last one.
+  const starts = [...v.matchAll(/https?:\/\/?/gi)].map((m) => m.index ?? 0);
+  if (starts.length > 1) v = v.slice(starts[starts.length - 1]).replace(/^(https?:)\/(?!\/)/i, "$1//");
   const p = PLATFORMS[field];
 
   const looksLikeUrl = /^[a-z][a-z0-9+.-]*:\/\//i.test(v) || /^\/\//.test(v);
