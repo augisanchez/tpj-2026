@@ -35,14 +35,16 @@
 .copy {
   position: relative;
   z-index: 2;
-  /* Height follows the screen so the portrait reads whole. */
-  min-height: clamp(560px, 88svh, 1100px);
+  /* A fixed landscape shape set by width (2:1), so the portrait frames
+     the same on a laptop and a tall monitor. It used to follow screen
+     height, which left a near-empty full screen on tall displays. */
+  min-height: clamp(560px, 50vw, 1100px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-end;
   text-align: left;
-  padding: clamp(32px, 6svh, 96px) clamp(32px, 5vw, 96px);
+  padding: clamp(32px, 4vw, 96px) clamp(32px, 5vw, 96px);
   color: #fff;
   /* Veil weighted to the bottom-left where the text sits; the face
      (upper/centre) stays clear. Kept on .copy for contrast tooling. */
@@ -55,12 +57,12 @@
   font-family: var(--font-serif), Georgia, serif;
   font-style: italic;
   font-weight: 400;
-  font-size: clamp(26px, min(3.2vw, 5.2svh), 60px);
+  font-size: clamp(26px, 3.2vw, 60px);
   line-height: 1.22;
   letter-spacing: -0.005em;
   color: #fff;
   max-width: 28ch;
-  margin: 0 0 clamp(20px, 3svh, 40px);
+  margin: 0 0 clamp(20px, 2vw, 40px);
   text-wrap: balance;
   text-shadow: 0 1px 24px rgba(0, 0, 0, 0.25);
 }
@@ -106,7 +108,8 @@
     padding: 0 var(--gutter);
   }
   .copy {
-    min-height: clamp(480px, 80svh, 760px);
+    /* 4:5 portrait on phones and small tablets. */
+    min-height: clamp(440px, 125vw, 760px);
     padding: 32px 24px;
   }
   .quote {

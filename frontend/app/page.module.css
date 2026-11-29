@@ -1,11 +1,10 @@
-/* Single source of vertical rhythm on the homepage. Floor 8rem (128px)
-   at small phones, linear ramps up into ultrawide territory so big
-   monitors don't pin sections together. Wrapper provides nav and
-   footer clearance via padding; the gap handles every inter-section
-   break, so individual sections shouldn't add their own vertical
-   padding. */
+/* Single source of vertical rhythm on the homepage: the site's section
+   token, which grows with screen width only (96px phones, ~118px at
+   1440, ~147px at 1920), so a tall screen gets the same air as a wide
+   one. The gap handles every inter-section break, so individual
+   sections shouldn't add their own vertical padding. */
 .homepage {
-  --homepage-rhythm: clamp(5rem, 12svh, 12rem);
+  --homepage-rhythm: var(--space-section);
   display: flex;
   flex-direction: column;
   gap: var(--homepage-rhythm);
