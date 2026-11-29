@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArticleEndMatter } from "@/components/ArticleEndMatter";
 import { ArticlePrefooter } from "@/components/ArticlePrefooter";
 import { ArticleBody } from "@/components/ArticleBody";
+import { CameraSignoff } from "@/components/CameraSignoff";
 import { EssayIntro } from "@/components/EssayIntro";
 import { Hero } from "@/components/Hero";
 import { PlateCounter } from "@/components/PlateCounter";
@@ -114,6 +115,7 @@ export default async function EssayPage({ params }: Props) {
       {essay.intro && <EssayIntro text={essay.intro} />}
 
       <ArticleBody html={bodyHtml} />
+      <CameraSignoff />
       <PlateCounter total={plates.length} />
 
       <ArticlePrefooter>

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArticleEndMatter } from "@/components/ArticleEndMatter";
 import { ArticlePrefooter } from "@/components/ArticlePrefooter";
 import { ArticleBody } from "@/components/ArticleBody";
+import { CameraSignoff } from "@/components/CameraSignoff";
 import { EssayIntro } from "@/components/EssayIntro";
 import { Hero } from "@/components/Hero";
 import { StoryBarData } from "@/components/StoryBarData";
@@ -146,6 +147,7 @@ export default async function FeaturePage({ params }: Props) {
       <EssayIntro text={feature.intro} note={feature.editorialNote} />
 
       <ArticleBody html={bodyHtml} />
+      <CameraSignoff />
 
       <ArticlePrefooter>
         <ArticleEndMatter

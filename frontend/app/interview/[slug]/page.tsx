@@ -5,6 +5,7 @@ import { ArticleEndMatter } from "@/components/ArticleEndMatter";
 import { ArticlePrefooter } from "@/components/ArticlePrefooter";
 import { EssayIntro } from "@/components/EssayIntro";
 import { Hero } from "@/components/Hero";
+import { CameraSignoff } from "@/components/CameraSignoff";
 import { InterviewBody } from "@/components/InterviewBody";
 import { StoryBarData } from "@/components/StoryBarData";
 import { ContinueThread } from "@/components/ContinueThread";
@@ -126,6 +127,7 @@ export default async function InterviewPage({ params }: Props) {
       <EssayIntro text={interview.intro} note={interview.editorialNote} />
 
       <InterviewBody html={bodyHtml} />
+      <CameraSignoff />
 
       <ArticlePrefooter>
         <ArticleEndMatter

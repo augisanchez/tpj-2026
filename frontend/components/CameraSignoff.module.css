@@ -1,0 +1,43 @@
+/* End mark: a small camera, centred, after the last paragraph. The
+   story body already ends with its own bottom padding, so the mark only
+   adds room below, before the end band. The slot keeps its size before
+   the sprite loads, so nothing shifts. */
+.mark {
+  --size: 72px;
+  width: var(--size);
+  height: var(--size);
+  margin: 0 auto var(--space-block);
+}
+
+/* One strip of square frames; background-position steps through them.
+   Multiply drops the strip's white on the light page grounds. */
+.sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-size: calc(var(--frames) * 100%) 100%;
+  background-position: 0 0;
+  mix-blend-mode: multiply;
+  animation: camera-turn calc(var(--frames) * 450ms) steps(var(--frames)) infinite;
+  animation-play-state: paused;
+}
+
+.sprite[data-run] {
+  animation-play-state: running;
+}
+
+/* Pixel offsets (percentages scale against the size difference, not
+   the frame). steps() lands on each frame's left edge and never shows
+   the end value, one frame past the last. */
+@keyframes camera-turn {
+  from { background-position: 0 0; }
+  to { background-position: calc(var(--frames) * var(--size) * -1) 0; }
+}
+
+/* Reduced motion: the front view, still. */
+@media (prefers-reduced-motion: reduce) {
+  .sprite {
+    animation: none;
+  }
+}
