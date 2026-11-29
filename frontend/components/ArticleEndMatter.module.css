@@ -247,3 +247,10 @@
     text-decoration-thickness: 2px;
   }
 }
+
+/* The story bar's "About the artist" jump lands clear of the bar. The
+   extra room covers the reveal, which lifts the section about 48px
+   after the jump on first view. */
+.about .label {
+  scroll-margin-top: 136px;
+}

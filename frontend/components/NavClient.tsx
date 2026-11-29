@@ -1,7 +1,8 @@
 "use client";
 
 import { NavLink as Link } from "./SmartLink";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { getServerStoryBar, getStoryBar, subscribeStoryBar, type StoryBarInfo } from "@/lib/story-bar";
 import { Icon } from "./Icon";
 import { MobileDrawer, type DrawerLink, type DrawerPhotographer } from "./MobileDrawer";
 import styles from "./Nav.module.css";
@@ -26,6 +27,9 @@ const DRAWER_LINKS: DrawerLink[] = [
 
 const DEAD_ZONE = 16;
 const REVEAL_DELTA = 8;
+/** On a story, scrolling down past this share of the screen (the hero)
+ *  swaps in the story bar instead of hiding the nav. */
+const STORY_AFTER = 0.75;
 
 export function NavClient({ recent }: { recent: DrawerPhotographer[] }) {
   const [hidden, setHidden] = useState(false);
@@ -33,10 +37,27 @@ export function NavClient({ recent }: { recent: DrawerPhotographer[] }) {
   // while the footer (which carries its own wordmark) is on screen.
   const [scrolled, setScrolled] = useState(false);
   const [footerInView, setFooterInView] = useState(false);
+  // Story bar: set by the story page (StoryBarData), shown in the nav
+  // slot while reading down a story; scrolling up brings the primary
+  // bar back.
+  const story = useSyncExternalStore(subscribeStoryBar, getStoryBar, getServerStoryBar);
+  // The story the bar was switched on for; a new page starts on the
+  // primary bar because the stored story no longer matches.
+  const [storyOn, setStoryOn] = useState<StoryBarInfo | null>(null);
+  const progressRef = useRef<HTMLSpanElement>(null);
   const lastY = useRef(0);
   const ticking = useRef(false);
 
   useEffect(() => {
+    // Reading progress along the bar's bottom edge, written straight to
+    // the element so scrolling doesn't re-render the nav.
+    const updateProgress = () => {
+      const el = progressRef.current;
+      if (!el) return;
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - window.innerHeight;
+      el.style.transform = `scaleX(${max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0})`;
+    };
     const onScroll = () => {
       if (ticking.current) return;
       ticking.current = true;
@@ -44,13 +65,22 @@ export function NavClient({ recent }: { recent: DrawerPhotographer[] }) {
         const y = window.scrollY;
         const dy = y - lastY.current;
 
+        const current = getStoryBar();
         if (y < DEAD_ZONE) {
           setHidden(false);
+          setStoryOn(null);
         } else if (dy > 0) {
-          setHidden(true);
+          if (current && y > window.innerHeight * STORY_AFTER) {
+            setStoryOn(current);
+            setHidden(false);
+          } else {
+            setHidden(true);
+          }
         } else if (dy < -REVEAL_DELTA) {
           setHidden(false);
+          setStoryOn(null);
         }
+        updateProgress();
 
         setScrolled(y > 320);
         lastY.current = y;
@@ -59,6 +89,7 @@ export function NavClient({ recent }: { recent: DrawerPhotographer[] }) {
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", updateProgress);
     const footer = document.querySelector("footer");
     const io = footer
       ? new IntersectionObserver(([e]) => setFooterInView(e.isIntersecting))
@@ -66,11 +97,13 @@ export function NavClient({ recent }: { recent: DrawerPhotographer[] }) {
     if (footer && io) io.observe(footer);
     return () => {
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", updateProgress);
       io?.disconnect();
     };
   }, []);
 
   const showMark = scrolled && !footerInView;
+  const showStory = story !== null && storyOn === story;
 
   return (
     <>
@@ -88,7 +121,7 @@ export function NavClient({ recent }: { recent: DrawerPhotographer[] }) {
       <img src="/svg/tpj_white.svg" alt="" />
     </Link>
     <header className={`${styles.nav}${hidden ? " " + styles.hidden : ""}`}>
-      <Link href="/" className={styles.brand} aria-label="The Photographic Journal">
+      <Link href="/" className={styles.brand} aria-label="The Photographic Journal" inert={showStory}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/svg/wordmark.svg"
@@ -99,7 +132,7 @@ export function NavClient({ recent }: { recent: DrawerPhotographer[] }) {
         <img src="/svg/tpj_black.svg" alt="TPJ" className={styles.mark} />
       </Link>
 
-      <nav className={styles.links} aria-label="Primary">
+      <nav className={styles.links} aria-label="Primary" inert={showStory}>
         {NAV_LINKS.map((link) => (
           <Link
             key={link.href}
@@ -136,6 +169,48 @@ export function NavClient({ recent }: { recent: DrawerPhotographer[] }) {
           }
         />
       </nav>
+
+      {story && (
+        <div className={styles.story} data-on={showStory ? "" : undefined} inert={!showStory}>
+          <Link href="/" className={styles.storyMark} aria-label="The Photographic Journal">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/svg/tpj_black.svg" alt="" />
+          </Link>
+          <p className={styles.storyTitle}>
+            <span className={styles.storyName}>{story.title}</span>
+            {story.artist && <span className={styles.storyArtist}> · {story.artist}</span>}
+          </p>
+          <div className={styles.storyJumps}>
+            {story.hasArtist && (
+              <a href="#about-heading" className={styles.link}>
+                About the artist
+              </a>
+            )}
+            {story.nextHref && (
+              <Link href={story.nextHref} className={styles.link}>
+                Next story <span aria-hidden="true">→</span>
+              </Link>
+            )}
+          </div>
+          <MobileDrawer
+            links={DRAWER_LINKS}
+            recent={recent}
+            trigger={
+              <button type="button" aria-label="Open menu" className={styles.hamburger}>
+                <span />
+                <span />
+                <span />
+              </button>
+            }
+          />
+        </div>
+      )}
+      {story && (
+        // Keyed by story, so a new page starts the bar from zero.
+        <span key={story.title} className={styles.progress} aria-hidden="true">
+          <span ref={progressRef} />
+        </span>
+      )}
     </header>
     </>
   );

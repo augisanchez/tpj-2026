@@ -6,7 +6,7 @@ import { ArticlePrefooter } from "@/components/ArticlePrefooter";
 import { EssayIntro } from "@/components/EssayIntro";
 import { Hero } from "@/components/Hero";
 import { InterviewBody } from "@/components/InterviewBody";
-import { ReadingProgress } from "@/components/ReadingProgress";
+import { StoryBarData } from "@/components/StoryBarData";
 import { ContinueThread } from "@/components/ContinueThread";
 import { buildThread, fetchArtistMore, fromRecent } from "@/lib/queries/related-stories";
 import { hangPlates } from "@/lib/exhibition";
@@ -96,7 +96,12 @@ export default async function InterviewPage({ params }: Props) {
 
   return (
     <>
-      <ReadingProgress />
+      <StoryBarData
+        title={interview.title}
+        artist={photographerDisplayName}
+        hasArtist={interview.photographers.length > 0}
+        nextHref={related[0]?.href}
+      />
       <JsonLd
         data={articleJsonLd({
           title: interview.title,

@@ -7,7 +7,7 @@ import { ArticleBody } from "@/components/ArticleBody";
 import { EssayIntro } from "@/components/EssayIntro";
 import { Hero } from "@/components/Hero";
 import { PlateCounter } from "@/components/PlateCounter";
-import { ReadingProgress } from "@/components/ReadingProgress";
+import { StoryBarData } from "@/components/StoryBarData";
 import { ContinueThread } from "@/components/ContinueThread";
 import { SubmitMarquee } from "@/components/SubmitMarquee";
 import { hangPlates } from "@/lib/exhibition";
@@ -81,7 +81,12 @@ export default async function EssayPage({ params }: Props) {
 
   return (
     <>
-      <ReadingProgress />
+      <StoryBarData
+        title={essay.title}
+        artist={photographerDisplayName}
+        hasArtist={essay.photographers.length > 0}
+        nextHref={related[0]?.href}
+      />
       <JsonLd
         data={articleJsonLd({
           title: essay.title,
