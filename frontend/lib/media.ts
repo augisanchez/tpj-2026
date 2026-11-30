@@ -200,8 +200,25 @@ function fillEmptyAlt(html: string, credit?: string | null, title?: string | nul
  * adds a full gap, so they are dropped here (the CMS keeps them).
  */
 const BLANK_P_RE = /<p(?:\s[^>]*)?>(?:\s|&nbsp;|&#160;|\u00a0|<br\s*\/?>)*<\/p>/gi;
+// Empty figures (a [fig] block with no image left in it) and line breaks
+// sitting between figures: hidden or not, they break the sibling rhythm
+// that spaces photographs, so a gap could double (96px instead of 32px).
+const EMPTY_FIGURE_RE = /<figure(?:\s[^>]*)?>(?:\s|&nbsp;|<br\s*\/?>|<figcaption[^>]*>\s*<\/figcaption>)*<\/figure>/gi;
+const BR_AFTER_FIGURE_RE = /(<\/figure>)(?:\s*<br\s*\/?>)+/gi;
+const BR_BEFORE_FIGURE_RE = /(?:<br\s*\/?>\s*)+(?=<figure\b)/gi;
+// A &nbsp; left beside an image inside a figure becomes its own line in
+// the figure's flex/grid stack, adding a blank row under the photo.
+const NBSP_RUN = "(?:\\s|&nbsp;|&#160;|\\u00a0)+";
+const NBSP_AFTER_IMAGE_RE = new RegExp(`(<img\\b[^>]*>|<\\/a>)${NBSP_RUN}(?=<img\\b|<a\\b|<\\/figure>|<figcaption\\b)`, "gi");
+const NBSP_AFTER_FIGURE_OPEN_RE = new RegExp(`(<figure\\b[^>]*>)${NBSP_RUN}`, "gi");
 export function dropBlankParagraphs(html: string): string {
-  return html.replace(BLANK_P_RE, "");
+  return html
+    .replace(BLANK_P_RE, "")
+    .replace(EMPTY_FIGURE_RE, "")
+    .replace(BR_AFTER_FIGURE_RE, "$1")
+    .replace(BR_BEFORE_FIGURE_RE, "")
+    .replace(NBSP_AFTER_IMAGE_RE, "$1")
+    .replace(NBSP_AFTER_FIGURE_OPEN_RE, "$1");
 }
 
 export function prepareArticleBodyHtml(html: string, opts: { credit?: string | null; title?: string | null } = {}): string {

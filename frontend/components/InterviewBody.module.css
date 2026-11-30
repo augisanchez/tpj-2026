@@ -274,3 +274,26 @@
 .body > p:empty {
   display: none;
 }
+
+/* Phones: one gap between any two photographs, whether they share a
+   two- or three-up figure (stacked here) or sit in separate figures.
+   Text around photographs keeps the column's gap. */
+@media (max-width: 640px) {
+  .body {
+    --photo-gap: 32px;
+  }
+  .body > :is(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), :global(.img-frame), figure) + :is(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), :global(.img-frame), figure) {
+    /* The column already puts its 24px flex gap between blocks. */
+    margin-top: calc(var(--photo-gap) - 24px);
+  }
+  .body > :global(.fig-twoup),
+  .body > :global(.fig-two-up),
+  .body > :global(.fig-three-up) {
+    row-gap: var(--photo-gap);
+  }
+  /* Two photographs stacked inside one single-column figure (its flex
+     gap is 16px, kept for the caption). */
+  .body > :global(.fig):not(:global(.fig-two-up)):not(:global(.fig-twoup)):not(:global(.fig-three-up)) > :is(:global(.img-frame), a) + :is(:global(.img-frame), a) {
+    margin-top: calc(var(--photo-gap) - 16px);
+  }
+}
