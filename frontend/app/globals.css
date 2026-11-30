@@ -537,16 +537,9 @@ img[data-lqip][data-cached],
   }
 }
 
-/* Print finish. The site should read like a printed journal, not a
-   stack of web images:
-   Paper grain: a faint speckle tile on the page ground, the end band
-   and the footer (grain.webp, 16 KB, 160px drawn at 80px).
-   Misregistration: a thin rim on every photograph in the page, where
-   the ink plates sit a hair off and the edge roughens. The photo inside
-   stays in register. Chromium gets the #tpj-misregister SVG filter
-   (components/PrintFilters.tsx); other browsers a CSS version. The
-   image viewer sits outside <main>, so full-screen viewing shows the
-   true file. */
+/* Print finish: a faint paper-grain speckle on the page ground, the end
+   band and the footer (grain.webp, 16 KB, 160px drawn at 80px), so the
+   site reads like a printed journal. */
 body {
   background-image: var(--paper-grain);
   background-size: var(--paper-grain-size);
@@ -555,26 +548,4 @@ body {
 /* Save-Data or 2G/3G (head script): flat grounds, no grain download. */
 :root[data-print-lite] {
   --paper-grain: none;
-}
-
-/* Chromium: the full filter (flag set by the head script). */
-:root[data-print-filter="svg"] main img:not([src$=".svg"]) {
-  filter: url(#tpj-misregister);
-}
-
-/* Elsewhere, the same rim made cheaply: a 2px band broken by a clumped
-   noise mask (the solid inner rectangle keeps the photo whole) and a
-   faint black line just inside the edge, like a plate printed a hair
-   off. Neutral, so black-and-white photos stay black and white. Masks and outlines composite without a per-frame redraw. */
-:root:not([data-print-filter="svg"]) main img:not([src$=".svg"]) {
-  -webkit-mask-image: url(/print/edge.webp), linear-gradient(#000, #000);
-  mask-image: url(/print/edge.webp), linear-gradient(#000, #000);
-  -webkit-mask-size: 80px 80px, calc(100% - 4px) calc(100% - 4px);
-  mask-size: 80px 80px, calc(100% - 4px) calc(100% - 4px);
-  -webkit-mask-position: 0 0, center;
-  mask-position: 0 0, center;
-  -webkit-mask-repeat: repeat, no-repeat;
-  mask-repeat: repeat, no-repeat;
-  outline: 1px solid rgb(17 17 17 / 0.22);
-  outline-offset: -2px;
 }
