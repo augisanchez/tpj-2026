@@ -39,7 +39,11 @@ export function CameraSignoff({ type }: { type: ContentType }) {
 
   return (
     <div ref={ref} className={styles.mark}>
-      <span className={styles.slot} aria-hidden="true">
+      <span
+        className={styles.slot}
+        aria-hidden="true"
+        style={pick ? ({ "--inset": pick.top / pick.cell } as React.CSSProperties) : undefined}
+      >
         {pick && (
           <span
             className={styles.sprite}

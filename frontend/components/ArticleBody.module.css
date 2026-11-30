@@ -345,3 +345,9 @@
 .body > :first-child {
   margin-top: 0;
 }
+
+/* WordPress leaves empty paragraphs (often one at the very end); in a
+   gapped column each still adds a gap, so the story's end air grows. */
+.body > p:empty {
+  display: none;
+}

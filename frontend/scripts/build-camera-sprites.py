@@ -151,7 +151,9 @@ def build(src, review=None):
             strip.paste(v, (i * CELL + (CELL - v.width) // 2, CELL - PAD - height))
         name = f"{n:02d}.webp"
         strip.save(OUT / name, "WEBP", quality=82, method=6)
-        manifest.append({"src": f"/cameras/{name}", "frames": len(views), "cell": CELL})
+        # "top": empty px above the camera in each cell, so the page can
+        # measure its spacing from the camera, not the cell.
+        manifest.append({"src": f"/cameras/{name}", "frames": len(views), "cell": CELL, "top": CELL - PAD - height})
         strips.append(strip)
         print(name, sid, len(views), "frames", (OUT / name).stat().st_size // 1024, "KB")
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")

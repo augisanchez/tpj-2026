@@ -7,7 +7,16 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 0 auto var(--space-block);
+  /* Same air below as the story body leaves above (its bottom
+     padding, ArticleBody / InterviewBody), so the lockup sits centred
+     between the last paragraph and the end band. */
+  margin: 0 auto clamp(96px, 4rem + 5vw, 320px);
+}
+
+@media (max-width: 768px) {
+  .mark {
+    margin-bottom: 64px;
+  }
 }
 
 .slot {
@@ -17,9 +26,14 @@
   display: block;
   width: var(--size);
   height: var(--size);
-  /* Cameras stand on the cell floor (build script); this pulls the
-     type up so the base prints into the top third of the letters. */
-  margin-bottom: calc(var(--size) * -0.24);
+  /* --inset (from the manifest) is the empty share of the cell above
+     this camera: pulling it up by that makes the gap above end at the
+     camera itself. The pick happens off screen, so nothing visible
+     shifts. */
+  margin-top: calc(var(--size) * var(--inset, 0) * -1);
+  /* Cameras stand on the cell floor less PAD (about 8px here); this
+     lets the base dip about 8px into the tops of the letters. */
+  margin-bottom: calc(var(--size) * -0.14);
 }
 
 .end {

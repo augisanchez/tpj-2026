@@ -269,3 +269,8 @@
 .body > :global(p.int-q):first-child {
   padding-top: 0;
 }
+
+/* WordPress leaves empty paragraphs; each would still add a gap. */
+.body > p:empty {
+  display: none;
+}
