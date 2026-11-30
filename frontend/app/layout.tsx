@@ -101,14 +101,18 @@ export default function RootLayout({
               "(function(){var d=document.documentElement;document.addEventListener('error',function(e){var t=e.target;if(!t||t.tagName!=='IMG'||t.dataset.cdnFb)return;var s=t.currentSrc||t.src||'';if(s.indexOf('/cdn-cgi/image/')<0)return;t.dataset.cdnFb='1';t.removeAttribute('srcset');t.src=s.replace(/\\/cdn-cgi\\/image\\/[^\\/]+/,'')},true);})();",
           }}
         />
-        {/* Print finish: the full misregistration filter runs only where
-            it is cheap (Chromium draws SVG filters on the GPU). Safari
-            and Firefox redraw it on the CPU every frame (over 1s per frame
-            in WebKit when tested), so they get the CSS edge instead. iOS
-            Chrome is WebKit and reports CriOS, so it's left out too. */}
+        {/* Print finish, sized to the device and connection:
+            - the full misregistration filter only on Chromium (it draws
+              SVG filters on the GPU; Safari and Firefox redraw them on
+              the CPU every frame, over 1s per frame in WebKit when
+              tested; iOS Chrome is WebKit and reports CriOS), and not on
+              low-end devices (under 4 GB or 4 cores) or slow links.
+              Everyone else gets the CSS edge, which costs nothing.
+            - no paper grain on Save-Data or 2G/3G (data-print-lite). */}
         <script
           dangerouslySetInnerHTML={{
-            __html: "if(/Chrome\\/\\d/.test(navigator.userAgent))document.documentElement.dataset.printFilter='svg';",
+            __html:
+              "(function(){var n=navigator,d=document.documentElement,c=n.connection||{},slow=!!c.saveData||/^(slow-2g|2g|3g)$/.test(c.effectiveType||''),weak=(n.deviceMemory&&n.deviceMemory<4)||(n.hardwareConcurrency&&n.hardwareConcurrency<4);if(slow)d.dataset.printLite='';if(/Chrome\\/\\d/.test(n.userAgent)&&!slow&&!weak)d.dataset.printFilter='svg';})();",
           }}
         />
       </head>

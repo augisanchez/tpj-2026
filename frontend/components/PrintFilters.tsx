@@ -17,7 +17,13 @@
  * 3. Misregister: each plate is offset about 1px in its own direction
  *    and multiplied, so the edge picks up thin single-ink fringes and
  *    slivers of unprinted paper.
- * 4. Keep the photo: the untouched image, masked to its alpha eroded by
+ * 4. Stay black and white: a colour mask measures how far each area
+ *    is from grey (red vs green, blue vs green, both ways, with a small
+ *    threshold so toned or scanned prints still count as grey), then
+ *    blurs it so the decision is regional. Where there is no colour,
+ *    the rim uses a black plate instead: the greyscale image printed
+ *    twice, a hair apart. A black-and-white photo never gains colour.
+ * 5. Keep the photo: the untouched image, masked to its alpha eroded by
  *    4px and softened, is laid back over the top, so the misregistered
  *    version shows only at the rim and fades into the true picture.
  * sRGB interpolation keeps the plates from shifting the colours.
@@ -39,11 +45,31 @@ export function PrintFilters() {
         <feBlend in="cm" in2="yellow" mode="multiply" result="plates" />
         <feComposite in="plates" in2="rough" operator="in" result="printed" />
 
+        <feColorMatrix in="SourceGraphic" type="saturate" values="0" result="grey" />
+        <feOffset in="grey" dx="-0.75" dy="-0.5" result="k1" />
+        <feOffset in="grey" dx="0.75" dy="0.5" result="k2" />
+        <feBlend in="k1" in2="k2" mode="multiply" result="black" />
+        <feComposite in="black" in2="rough" operator="in" result="printedMono" />
+
+        <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  8 -8 0 0 -0.15" result="rg" />
+        <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -8 8 0 0 -0.15" result="gr" />
+        <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 -8 8 0 -0.15" result="bg" />
+        <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 8 -8 0 -0.15" result="gb" />
+        <feMerge result="chroma0">
+          <feMergeNode in="rg" />
+          <feMergeNode in="gr" />
+          <feMergeNode in="bg" />
+          <feMergeNode in="gb" />
+        </feMerge>
+        <feGaussianBlur in="chroma0" stdDeviation="6" result="chroma" />
+        <feComposite in="printed" in2="chroma" operator="in" result="printedColour" />
+
         <feMorphology in="SourceAlpha" operator="erode" radius="4" result="inner0" />
         <feGaussianBlur in="inner0" stdDeviation="1.5" result="inner" />
         <feComposite in="SourceGraphic" in2="inner" operator="in" result="photo" />
         <feMerge>
-          <feMergeNode in="printed" />
+          <feMergeNode in="printedMono" />
+          <feMergeNode in="printedColour" />
           <feMergeNode in="photo" />
         </feMerge>
       </filter>
