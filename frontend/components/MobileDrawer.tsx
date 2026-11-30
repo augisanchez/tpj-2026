@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { NavLink as Link } from "./SmartLink";
-import { ReactNode, useState } from "react";
+import { ReactNode, useRef, useState } from "react";
 import { Icon, type IconName } from "./Icon";
 import styles from "./MobileDrawer.module.css";
 import { openSearch } from "./SearchOverlay";
@@ -23,14 +23,41 @@ export function MobileDrawer({
   trigger: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  // With a mouse, pressing the open menu's X dismisses the dialog on
+  // pointerdown (it counts as outside), then the click lands on the
+  // trigger and toggles it open again. Remember a dismiss that started
+  // on the trigger and swallow that one click.
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const swallowClick = useRef(false);
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
+      <Dialog.Trigger
+        asChild
+        ref={triggerRef}
+        onClick={(e) => {
+          if (swallowClick.current) {
+            swallowClick.current = false;
+            e.preventDefault();
+          }
+        }}
+      >
+        {trigger}
+      </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Content
           className={styles.content}
           aria-describedby={undefined}
+          onPointerDownOutside={(e) => {
+            // The body is pointer-events: none while open, so the target
+            // isn't the button; test the press point against it instead.
+            const r = triggerRef.current?.getBoundingClientRect();
+            const { clientX: x, clientY: y } = e.detail.originalEvent;
+            if (r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+              swallowClick.current = true;
+              window.setTimeout(() => (swallowClick.current = false), 600);
+            }
+          }}
         >
           <Dialog.Title className={styles.srOnly}>Menu</Dialog.Title>
           <nav className={styles.nav} aria-label="Mobile primary">
