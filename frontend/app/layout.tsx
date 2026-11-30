@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PrintFilters } from "@/components/PrintFilters";
 import localFont from "next/font/local";
 import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
@@ -100,6 +101,16 @@ export default function RootLayout({
               "(function(){var d=document.documentElement;document.addEventListener('error',function(e){var t=e.target;if(!t||t.tagName!=='IMG'||t.dataset.cdnFb)return;var s=t.currentSrc||t.src||'';if(s.indexOf('/cdn-cgi/image/')<0)return;t.dataset.cdnFb='1';t.removeAttribute('srcset');t.src=s.replace(/\\/cdn-cgi\\/image\\/[^\\/]+/,'')},true);})();",
           }}
         />
+        {/* Print finish: the full misregistration filter runs only where
+            it is cheap (Chromium draws SVG filters on the GPU). Safari
+            and Firefox redraw it on the CPU every frame (over 1s per frame
+            in WebKit when tested), so they get the CSS edge instead. iOS
+            Chrome is WebKit and reports CriOS, so it's left out too. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "if(/Chrome\\/\\d/.test(navigator.userAgent))document.documentElement.dataset.printFilter='svg';",
+          }}
+        />
       </head>
       <body suppressHydrationWarning>
         <SkipToContent />
@@ -112,6 +123,7 @@ export default function RootLayout({
         <SearchOverlay />
         <NavTooltips />
         <RouteAnnouncer />
+        <PrintFilters />
       </body>
     </html>
   );

@@ -1,7 +1,7 @@
 /* Edge-to-edge band, straight into the footer (or the submit marquee,
    which shares the grey). */
 .band {
-  background: var(--prefooter-bg);
+  background: var(--paper-grain) 0 0 / var(--paper-grain-size), var(--prefooter-bg);
   padding: clamp(64px, 3rem + 3vw, 160px) var(--gutter);
 }
 
