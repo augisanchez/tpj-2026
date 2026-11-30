@@ -194,13 +194,23 @@ function fillEmptyAlt(html: string, credit?: string | null, title?: string | nul
   });
 }
 
+/**
+ * Classic-editor stories use blank lines ("&nbsp;") as spacers, which
+ * WordPress wraps as <p>&nbsp;</p>. In the gapped story column each one
+ * adds a full gap, so they are dropped here (the CMS keeps them).
+ */
+const BLANK_P_RE = /<p(?:\s[^>]*)?>(?:\s|&nbsp;|&#160;|\u00a0|<br\s*\/?>)*<\/p>/gi;
+export function dropBlankParagraphs(html: string): string {
+  return html.replace(BLANK_P_RE, "");
+}
+
 export function prepareArticleBodyHtml(html: string, opts: { credit?: string | null; title?: string | null } = {}): string {
   // Decoded here, escaped once when the label is written.
   const credit = opts.credit ? decodeHtmlEntities(opts.credit).trim() : null;
   let title = opts.title ? decodeHtmlEntities(opts.title).trim() : null;
   // Interviews are titled with the person's name: "by Sacha Lecca" alone.
   if (title && credit && title.toLowerCase().includes(credit.toLowerCase())) title = null;
-  const withImages = rewriteArticleBodyImages(fillEmptyAlt(fixBodyLinks(rewriteMediaUrlsInHtml(html)), credit, title));
+  const withImages = rewriteArticleBodyImages(fillEmptyAlt(fixBodyLinks(rewriteMediaUrlsInHtml(dropBlankParagraphs(html))), credit, title));
   if (!isCdnEnabled()) return withImages;
   // Everything else that links into uploads (full-size links, video
   // sources, posters) goes to the original file on the CDN.
