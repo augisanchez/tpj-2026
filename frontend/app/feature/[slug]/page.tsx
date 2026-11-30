@@ -147,7 +147,7 @@ export default async function FeaturePage({ params }: Props) {
       <EssayIntro text={feature.intro} note={feature.editorialNote} />
 
       <ArticleBody html={bodyHtml} />
-      <CameraSignoff />
+      <CameraSignoff type="feature" />
 
       <ArticlePrefooter>
         <ArticleEndMatter

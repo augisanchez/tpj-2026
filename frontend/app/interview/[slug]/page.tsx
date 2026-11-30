@@ -127,7 +127,7 @@ export default async function InterviewPage({ params }: Props) {
       <EssayIntro text={interview.intro} note={interview.editorialNote} />
 
       <InterviewBody html={bodyHtml} />
-      <CameraSignoff />
+      <CameraSignoff type="interview" />
 
       <ArticlePrefooter>
         <ArticleEndMatter

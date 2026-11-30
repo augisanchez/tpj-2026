@@ -146,8 +146,9 @@ def build(src, review=None):
         strip = Image.new("RGB", (CELL * len(views), CELL), (255, 255, 255))
         for i, v in enumerate(views):
             v = v.resize((max(1, round(v.width * height / v.height)), height), Image.LANCZOS)
-            # Shared centre and baseline.
-            strip.paste(v, (i * CELL + (CELL - v.width) // 2, CELL - PAD - height - (inner - height) // 2))
+            # Shared centre; every camera stands on the cell's bottom
+            # edge (less PAD), so the page can overlap it onto the type.
+            strip.paste(v, (i * CELL + (CELL - v.width) // 2, CELL - PAD - height))
         name = f"{n:02d}.webp"
         strip.save(OUT / name, "WEBP", quality=82, method=6)
         manifest.append({"src": f"/cameras/{name}", "frames": len(views), "cell": CELL})

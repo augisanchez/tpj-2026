@@ -1,12 +1,37 @@
-/* End mark: a small camera, centred, after the last paragraph. The
-   story body already ends with its own bottom padding, so the mark only
-   adds room below, before the end band. The slot keeps its size before
-   the sprite loads, so nothing shifts. */
+/* End mark: a lockup after the last paragraph. The camera sits on
+   top of "End of photo essay" and overlaps the cap height, so its
+   multiply blend (and the shadow under it) prints into the letters.
+   The slot keeps its size before the sprite loads, so nothing shifts. */
 .mark {
-  --size: 72px;
+  --size: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 auto var(--space-block);
+}
+
+.slot {
+  /* Positioned (no z-index, so no stacking context) to paint over the
+     type while the sprite still multiplies into the page and letters. */
+  position: relative;
+  display: block;
   width: var(--size);
   height: var(--size);
-  margin: 0 auto var(--space-block);
+  /* Cameras stand on the cell floor (build script); this pulls the
+     type up so the base prints into the top third of the letters. */
+  margin-bottom: calc(var(--size) * -0.24);
+}
+
+.end {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display), Impact, "Arial Narrow", sans-serif;
+  font-weight: 700;
+  font-size: clamp(32px, 1.25rem + 1.6vw, 56px);
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-align: center;
 }
 
 /* One strip of square frames; background-position steps through them.

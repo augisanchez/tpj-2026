@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import cameras from "@/public/cameras/manifest.json";
+import { CONTENT_TYPES, type ContentType } from "@/lib/content-types";
 import styles from "./CameraSignoff.module.css";
 
 /**
  * The end mark after a story's text: one of the camera sprites, picked
- * at random, turning slowly. Decorative only.
+ * at random, turning slowly, over a small "End of photo essay" line.
+ * The camera is decorative; the line is read out.
  *
  * Strips come from scripts/build-camera-sprites.py: one row of square
  * frames per camera, on white. Multiply drops the white on the site's
@@ -15,7 +17,7 @@ import styles from "./CameraSignoff.module.css";
  * shifts when the image arrives. The turn runs only while the mark is on
  * screen and stays on the front view under reduced motion.
  */
-export function CameraSignoff() {
+export function CameraSignoff({ type }: { type: ContentType }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pick, setPick] = useState<(typeof cameras)[number] | null>(null);
   const [onScreen, setOnScreen] = useState(false);
@@ -36,19 +38,22 @@ export function CameraSignoff() {
   }, []);
 
   return (
-    <div ref={ref} className={styles.mark} aria-hidden="true">
-      {pick && (
-        <span
-          className={styles.sprite}
-          data-run={onScreen ? "" : undefined}
-          style={
-            {
-              backgroundImage: `url(${pick.src})`,
-              "--frames": pick.frames,
-            } as React.CSSProperties
-          }
-        />
-      )}
+    <div ref={ref} className={styles.mark}>
+      <span className={styles.slot} aria-hidden="true">
+        {pick && (
+          <span
+            className={styles.sprite}
+            data-run={onScreen ? "" : undefined}
+            style={
+              {
+                backgroundImage: `url(${pick.src})`,
+                "--frames": pick.frames,
+              } as React.CSSProperties
+            }
+          />
+        )}
+      </span>
+      <p className={styles.end}>End of {CONTENT_TYPES[type].one}</p>
     </div>
   );
 }

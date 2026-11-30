@@ -115,7 +115,7 @@ export default async function EssayPage({ params }: Props) {
       {essay.intro && <EssayIntro text={essay.intro} />}
 
       <ArticleBody html={bodyHtml} />
-      <CameraSignoff />
+      <CameraSignoff type="essay" />
       <PlateCounter total={plates.length} />
 
       <ArticlePrefooter>
