@@ -570,6 +570,6 @@ body {
   mask-position: 0 0, center;
   -webkit-mask-repeat: repeat, no-repeat;
   mask-repeat: repeat, no-repeat;
-  outline: 1px solid rgb(0 170 210 / 0.35);
+  outline: 1px solid rgb(0 158 219 / 0.3);
   outline-offset: -2px;
 }
