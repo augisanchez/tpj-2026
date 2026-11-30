@@ -289,11 +289,61 @@
 		);
 	}
 
+	// Interviews with more than one interviewee (inc/interview-speakers.php).
+	// The same interviewee_N_f / _l meta the 2015 theme used, so older
+	// posts (JUCO, AMAMAK) show their names here.
+	function IntervieweesPanel() {
+		var postType = usePostType();
+		var s1f = useMeta( 'interviewee_1_f', '' );
+		var s1l = useMeta( 'interviewee_1_l', '' );
+		var s2f = useMeta( 'interviewee_2_f', '' );
+		var s2l = useMeta( 'interviewee_2_l', '' );
+		if ( postType !== 'interview' ) {
+			return null;
+		}
+
+		function nameFields( n, first, last ) {
+			return createElement(
+				'div',
+				{ style: { display: 'flex', gap: '8px', marginTop: n === 1 ? 0 : '16px' } },
+				createElement( TextControl, {
+					label: 'Speaker ' + n + ' first name',
+					value: first[ 0 ] || '',
+					onChange: first[ 1 ],
+					__nextHasNoMarginBottom: true,
+				} ),
+				createElement( TextControl, {
+					label: 'Last name',
+					value: last[ 0 ] || '',
+					onChange: last[ 1 ],
+					__nextHasNoMarginBottom: true,
+				} )
+			);
+		}
+
+		return createElement(
+			PluginDocumentSettingPanel,
+			{
+				name: 'tpj-interviewees',
+				title: 'Interviewees',
+				className: 'tpj-interviewees-panel',
+			},
+			createElement(
+				'p',
+				{ style: { margin: '0 0 12px', color: '#757575', fontSize: '12px', lineHeight: 1.4 } },
+				'Only for interviews with more than one interviewee. Give each answer paragraph the Speaker 1 or Speaker 2 style; the site names the speaker above it (full name the first time, first name after) when the speaker changes or after a question.'
+			),
+			nameFields( 1, s1f, s1l ),
+			nameFields( 2, s2f, s2l )
+		);
+	}
+
 	function ArticlePanels() {
 		return createElement(
 			Fragment,
 			null,
 			createElement( ArticleDetailsPanel, null ),
+			createElement( IntervieweesPanel, null ),
 			createElement( HeroImagePanel, null )
 		);
 	}

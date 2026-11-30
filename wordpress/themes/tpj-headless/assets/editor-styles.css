@@ -8,3 +8,13 @@
 .editor-styles-wrapper .wp-block-gallery.is-style-fig-two-up > .wp-block-image,
 .editor-styles-wrapper .wp-block-gallery.is-style-fig-three-up > .wp-block-image { width: auto !important; margin: 0 !important; }
 .editor-styles-wrapper p.is-style-question { font-weight: 700; font-size: 1.15em; }
+/* Interview speakers (inc/interview-speakers.php): the chip the site shows
+   above each answer, acid for Speaker 1 and cobalt for Speaker 2. The
+   site prints the interviewee's name from the Interviewees panel. */
+.editor-styles-wrapper p.is-style-speaker-1::before,
+.editor-styles-wrapper p.is-style-speaker-2::before {
+  display: block; width: fit-content; margin-bottom: 6px; padding: 3px 4px; border-radius: 2px;
+  font: 700 11px/1.5 system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase;
+}
+.editor-styles-wrapper p.is-style-speaker-1::before { content: "Speaker 1"; background: #b8fa00; color: #111111; }
+.editor-styles-wrapper p.is-style-speaker-2::before { content: "Speaker 2"; background: #2b4dff; color: #ffffff; }
