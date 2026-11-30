@@ -47,7 +47,7 @@ export function PurposeStatement({ counts }: { counts?: ArchiveCounts | null }) 
           </ul>
         )}
         <Link href="/explore" className={styles.all}>
-          See everything
+          Explore the archive
           <span className={styles.arrow} aria-hidden="true">
             →
           </span>

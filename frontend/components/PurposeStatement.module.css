@@ -20,12 +20,12 @@
   max-width: 30ch;
 }
 
-/* Counts on the left, See everything on the right, on one baseline.
-   On narrow screens the link drops under the counts. */
+/* Counts on the left, the Explore button on the right, centred on one
+   line. On narrow screens the button drops under the counts. */
 .row {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px 32px;
   margin-top: var(--space-element);
@@ -85,20 +85,28 @@
 }
 
 .all {
-  /* 36px tall hit area (WCAG 2.5.8) without moving the layout. */
-  padding-block: 8px;
-  margin-block: -8px;
+  /* The site's primary button (BookPage .button): dark fill, light
+     ink, the nav's word. 48px tall for touch. */
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: var(--radius);
+  background: var(--text);
+  color: var(--bg);
   font-family: var(--font-ui), system-ui, sans-serif;
   font-weight: 700;
   font-size: 13px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--text);
   text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   white-space: nowrap;
+  transition: transform 160ms ease-out, background-color 160ms ease-out, color 160ms ease-out;
+}
+
+.all:active {
+  transform: scale(0.97);
 }
 
 .arrow {
@@ -107,6 +115,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .all:hover {
+    background: var(--chip-bg);
+    color: var(--chip-text);
+  }
   .all:hover .arrow {
     transform: translateX(4px);
   }
@@ -114,6 +126,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .count,
+  .all,
   .arrow {
     transition: none;
   }
