@@ -220,8 +220,12 @@ const SCRIPT_P_RE = /<p(?:\s[^>]*)?>\s*<script\b[^>]*>[\s\S]*?<\/script>\s*<\/p>
 // A non-breaking space left between two blocks renders as a line of its
 // own (an extra ~36px in the story's rhythm).
 const NBSP_BETWEEN_BLOCKS_RE = new RegExp(`(<\\/(?:figure|p|h[1-6]|blockquote|ul|ol|div)>)${NBSP_RUN}(?=<(?:figure|p|h[1-6]|blockquote|ul|ol|div)\\b)`, "gi");
+// HTML comments ("<!-- Video One -->") never show, but WordPress wraps
+// them in paragraphs that sit in the rhythm as hidden blocks.
+const COMMENT_RE = /<!--[\s\S]*?-->/g;
 export function dropBlankParagraphs(html: string): string {
   return html
+    .replace(COMMENT_RE, "")
     .replace(BLANK_P_RE, "")
     .replace(EMPTY_HEADING_RE, "")
     .replace(SCRIPT_P_RE, "")
@@ -232,6 +236,26 @@ export function dropBlankParagraphs(html: string): string {
     .replace(NBSP_AFTER_IMAGE_RE, "$1")
     .replace(NBSP_AFTER_FIGURE_OPEN_RE, "$1")
     .replace(NBSP_BETWEEN_BLOCKS_RE, "$1\n");
+}
+
+// Video embeds pasted with the padding trick (padding: 56.25% 0 0 0, or
+// padding-top) size against the whole body, not their own column, so
+// they come out too tall. Swap the padding for the aspect ratio it
+// stood for; the body styles size every embed from there.
+const PADDED_EMBED_RE = /<div\b([^>]*?)\sstyle="([^"]*\bposition:\s*relative[^"]*)"([^>]*)>/gi;
+export function normalizeEmbeds(html: string): string {
+  return html.replace(PADDED_EMBED_RE, (whole, before: string, style: string, after: string) => {
+    const pad = style.match(/padding(?:-top)?:\s*([\d.]+)%/i);
+    if (!pad) return whole;
+    const rest = style
+      .replace(/padding(?:-top)?:[^;]*;?/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const ratio = `aspect-ratio: 100 / ${pad[1]};`;
+    const attrs = `${before}${after}`;
+    const cls = /\bclass="/.test(attrs) ? attrs.replace(/\bclass="/, 'class="embed ') : `${attrs} class="embed"`;
+    return `<div${cls} style="${rest ? rest + " " : ""}${ratio}">`;
+  });
 }
 
 // A <p> can't hold a block. WordPress wraps photographs (and paragraphs)
@@ -251,7 +275,7 @@ export function prepareArticleBodyHtml(html: string, opts: { credit?: string | n
   let title = opts.title ? decodeHtmlEntities(opts.title).trim() : null;
   // Interviews are titled with the person's name: "by Sacha Lecca" alone.
   if (title && credit && title.toLowerCase().includes(credit.toLowerCase())) title = null;
-  const withImages = unwrapBlockParagraphs(rewriteArticleBodyImages(fillEmptyAlt(fixBodyLinks(rewriteMediaUrlsInHtml(dropBlankParagraphs(html))), credit, title)));
+  const withImages = normalizeEmbeds(unwrapBlockParagraphs(rewriteArticleBodyImages(fillEmptyAlt(fixBodyLinks(rewriteMediaUrlsInHtml(dropBlankParagraphs(html))), credit, title))));
   if (!isCdnEnabled()) return withImages;
   // Everything else that links into uploads (full-size links, video
   // sources, posters) goes to the original file on the CDN.

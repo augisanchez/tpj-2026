@@ -112,6 +112,12 @@ const nextConfig: NextConfig = {
       { source: "/tag/:slug", destination: "/explore", permanent: true },
       { source: "/author/:slug", destination: "/about", permanent: true },
       { source: "/submissions", destination: "/submit", permanent: true },
+      // 2015 pages with no page of their own now: the article list,
+      // the team page (the masthead is on About) and the homepage's
+      // numbered pages.
+      { source: "/articles", destination: "/explore", permanent: true },
+      { source: "/team", destination: "/about", permanent: true },
+      { source: "/page/:n(\\d+)", destination: "/explore", permanent: true },
       // The numbered Index is now Explore's List view.
       { source: "/index", destination: "/explore?view=list", permanent: true },
       // People moved from /photographers to /artists (Nov 2026): the index
@@ -167,6 +173,13 @@ const nextConfig: NextConfig = {
     ];
     return [
       ...rules.map(slashOptional),
+      // WordPress search links (/?s=term) go to Search.
+      {
+        source: "/",
+        has: [{ type: "query", key: "s", value: "(?<q>.+)" }],
+        destination: "/search?q=:q",
+        permanent: true,
+      },
       // Old image links (Pinterest, Google Images, newsletters) go to the
       // same file on the media host. Temporary until the media domain is
       // final (see CUTOVER.md), then make it permanent.

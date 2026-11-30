@@ -25,7 +25,7 @@
 .body > :global(.fig-twoup),
 .body > :global(.fig-two-up),
 .body > :global(.fig-three-up),
-.body > div:has(> iframe) {
+.body > :is(div, p):has(iframe, video) {
   margin-top: var(--flow-photo);
 }
 
@@ -38,14 +38,14 @@
 .body > :global(.fig-twoup) + *,
 .body > :global(.fig-two-up) + *,
 .body > :global(.fig-three-up) + *,
-.body > div:has(> iframe) + * {
+.body > :is(div, p):has(iframe, video) + * {
   margin-top: var(--flow-photo);
 }
 
 /* A heading starts a new section: more air above it than between
    paragraphs (a photograph above keeps its own, larger gap). Interviews
    give their questions the same. */
-.body > :not(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), figure, div:has(> iframe)) + :is(h1, h2, h3, h4) {
+.body > :not(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), figure, :is(div, p):has(iframe, video)) + :is(h1, h2, h3, h4) {
   margin-top: var(--flow-section);
 }
 
@@ -370,7 +370,7 @@
   .body {
     --photo-gap: var(--flow-photo-phone);
   }
-  .body > :is(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), :global(.img-frame), figure, div:has(> iframe)) + :is(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), :global(.img-frame), figure, div:has(> iframe)) {
+  .body > :is(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), :global(.img-frame), figure, :is(div, p):has(iframe, video)) + :is(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), :global(.img-frame), figure, :is(div, p):has(iframe, video)) {
     margin-top: var(--photo-gap);
   }
   .body > :global(.fig-twoup),
@@ -383,4 +383,36 @@
   .body > :global(.fig):not(:global(.fig-two-up)):not(:global(.fig-twoup)):not(:global(.fig-three-up)) > :is(:global(.img-frame), a) + :is(:global(.img-frame), a) {
     margin-top: calc(var(--photo-gap) - 16px);
   }
+}
+
+/* Video: YouTube and Vimeo embeds, <video> and the [video] player. As
+   wide as a photograph, in their own shape (16:9 unless the embed says
+   otherwise; lib/media.ts turns padding-trick wrappers into .embed with
+   an aspect ratio), never wider than the screen. Spaced as a photograph. */
+.body > :is(div, p):has(iframe, video) {
+  max-width: 100%;
+}
+
+.body iframe,
+.body video {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
+.body video {
+  aspect-ratio: auto 16 / 9;
+}
+
+.body :global(.embed) {
+  position: relative;
+  width: 100%;
+}
+
+.body :global(.wp-video) {
+  width: 100% !important;
+  max-width: 100%;
 }
