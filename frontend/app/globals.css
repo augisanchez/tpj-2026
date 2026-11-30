@@ -32,12 +32,11 @@
   --acid-ink: #111111;
   --cobalt: #2b4dff;
   --cobalt-ink: #ffffff;
-  /* Interviews with two interviewees: each speaker's name chip, red and
-     blue as on the 2015 site. White text clears 4.5:1 on both (red 5.0,
-     cobalt 5.8). */
-  --speaker-1: #d7261e;
+  /* Interviews with two interviewees: each speaker's name, in red and
+     blue as on the 2015 site. Both clear 4.5:1 as text on --bg (red 4.9,
+     cobalt 5.2). */
+  --speaker-1: #cc2219;
   --speaker-2: var(--cobalt);
-  --speaker-ink: #ffffff;
   --accent: var(--acid-signal);
   --accent-ink: var(--acid-ink);
   --focus: var(--cobalt);
