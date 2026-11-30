@@ -2,7 +2,6 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 32px;
   /* Top: the story gap (hero or intro above). Bottom: room before the
      pre-footer band. */
   padding: var(--story-gap) var(--gutter) clamp(96px, 4rem + 5vw, 320px);
@@ -13,6 +12,28 @@
   width: 100%;
   max-width: var(--measure);
   margin: 0;
+}
+
+/* The same rhythm as essays and features (ArticleBody), from the shared
+   tokens in globals.css: text to text, more air above each question,
+   and the photograph gap above and below a photograph. Margins, not the
+   column's gap, so each pair can differ. */
+.body > * + * {
+  margin-top: var(--flow-text);
+}
+
+.body > :not(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), figure, div:has(> iframe)) + :is(h1, h2, h3, h4, :global(p.int-q)) {
+  margin-top: var(--flow-section);
+}
+
+.body > :is(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), figure, div:has(> iframe)),
+.body > :is(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), figure, div:has(> iframe)) + * {
+  margin-top: var(--flow-photo);
+}
+
+/* The story starts at the story gap, even when a photograph comes first. */
+.body > :first-child {
+  margin-top: 0;
 }
 
 /* Lede (italic standfirst paragraph emitted by InterviewBody.tsx) */
@@ -44,8 +65,6 @@
   line-height: 1.45;
   letter-spacing: 0;
   color: var(--text);
-  /* Extra visual breathing room before each new question */
-  padding-top: 16px;
 }
 
 /* Legacy [int] shortcode pairs rendered server-side */
@@ -55,7 +74,6 @@
   font-size: var(--text-body);
   line-height: 1.45;
   color: var(--text);
-  padding-top: 16px;
 }
 
 .body > :global(p.int-a) {
@@ -145,15 +163,15 @@
 .body > :global(.fig-two-up) {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  column-gap: 64px;
-  row-gap: 64px;
+  column-gap: var(--flow-photo);
+  row-gap: var(--flow-photo);
 }
 
 .body > :global(.fig-three-up) {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  column-gap: 64px;
-  row-gap: 64px;
+  column-gap: var(--flow-photo);
+  row-gap: var(--flow-photo);
 }
 
 .body > :global(.fig-twoup) figcaption,
@@ -178,7 +196,6 @@
 @media (max-width: 768px) {
   .body {
     padding: var(--story-gap) var(--gutter) 64px;
-    gap: 24px;
   }
   .body > :global(.fig-twothirds),
   .body > :global(.fig-two-thirds),
@@ -219,7 +236,7 @@
   column-gap: 32px;
   row-gap: 12px;
   align-items: baseline;
-  margin-top: 32px;
+  margin-top: var(--flow-section);
   padding-top: 20px;
   border-top: 1px solid var(--border);
   font-family: var(--font-ui), system-ui, sans-serif;
@@ -264,27 +281,20 @@
   }
 }
 
-/* The first question starts at the story gap, without its own extra air. */
-.body > :first-child,
-.body > :global(p.int-q):first-child {
-  padding-top: 0;
-}
-
 /* WordPress leaves empty paragraphs; each would still add a gap. */
-.body > p:empty {
+.body > :is(p, div, h1, h2, h3, h4, h5, h6):empty {
   display: none;
 }
 
 /* Phones: one gap between any two photographs, whether they share a
    two- or three-up figure (stacked here) or sit in separate figures.
-   Text around photographs keeps the column's gap. */
+   Text above or below a photograph keeps the larger gap. */
 @media (max-width: 640px) {
   .body {
-    --photo-gap: 32px;
+    --photo-gap: var(--flow-photo-phone);
   }
-  .body > :is(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), :global(.img-frame), figure) + :is(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), :global(.img-frame), figure) {
-    /* The column already puts its 24px flex gap between blocks. */
-    margin-top: calc(var(--photo-gap) - 24px);
+  .body > :is(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), :global(.img-frame), figure, div:has(> iframe)) + :is(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), :global(.img-frame), figure, div:has(> iframe)) {
+    margin-top: var(--photo-gap);
   }
   .body > :global(.fig-twoup),
   .body > :global(.fig-two-up),

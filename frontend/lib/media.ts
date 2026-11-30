@@ -211,14 +211,38 @@ const BR_BEFORE_FIGURE_RE = /(?:<br\s*\/?>\s*)+(?=<figure\b)/gi;
 const NBSP_RUN = "(?:\\s|&nbsp;|&#160;|\\u00a0)+";
 const NBSP_AFTER_IMAGE_RE = new RegExp(`(<img\\b[^>]*>|<\\/a>)${NBSP_RUN}(?=<img\\b|<a\\b|<\\/figure>|<figcaption\\b)`, "gi");
 const NBSP_AFTER_FIGURE_OPEN_RE = new RegExp(`(<figure\\b[^>]*>)${NBSP_RUN}`, "gi");
+// Empty headings (sometimes holding only empty <b>s) and paragraphs that
+// hold only an embed's <script> (it never runs from here) still add a gap.
+const EMPTY_HEADING_RE = /<h([1-6])(?:\s[^>]*)?>(?:\s|&nbsp;|&#160;|\u00a0|<br\s*\/?>|<(b|strong|em|i|span)(?:\s[^>]*)?>\s*<\/\2>)*<\/h\1>/gi;
+// Not the circletar marker: stripPhotographerBlob cuts the legacy bio there.
+const EMPTY_DIV_RE = /<div(?:\s(?![^>]*circletar)[^>]*)?>\s*<\/div>/gi;
+const SCRIPT_P_RE = /<p(?:\s[^>]*)?>\s*<script\b[^>]*>[\s\S]*?<\/script>\s*<\/p>/gi;
+// A non-breaking space left between two blocks renders as a line of its
+// own (an extra ~36px in the story's rhythm).
+const NBSP_BETWEEN_BLOCKS_RE = new RegExp(`(<\\/(?:figure|p|h[1-6]|blockquote|ul|ol|div)>)${NBSP_RUN}(?=<(?:figure|p|h[1-6]|blockquote|ul|ol|div)\\b)`, "gi");
 export function dropBlankParagraphs(html: string): string {
   return html
     .replace(BLANK_P_RE, "")
+    .replace(EMPTY_HEADING_RE, "")
+    .replace(SCRIPT_P_RE, "")
+    .replace(EMPTY_DIV_RE, "")
     .replace(EMPTY_FIGURE_RE, "")
     .replace(BR_AFTER_FIGURE_RE, "$1")
     .replace(BR_BEFORE_FIGURE_RE, "")
     .replace(NBSP_AFTER_IMAGE_RE, "$1")
-    .replace(NBSP_AFTER_FIGURE_OPEN_RE, "$1");
+    .replace(NBSP_AFTER_FIGURE_OPEN_RE, "$1")
+    .replace(NBSP_BETWEEN_BLOCKS_RE, "$1\n");
+}
+
+// A <p> can't hold a block. WordPress wraps photographs (and paragraphs)
+// in one anyway; the browser then leaves an empty <p> beside the block,
+// hidden by the body styles but still the "next sibling" the spacing
+// rules see, so the photo gap after it never applies. Drop the wrapper,
+// and a close tag that no longer has an opener.
+const P_BEFORE_BLOCK_RE = /<p(?:\s[^>]*)?>\s*(?=<(?:figure|p|div|h[1-6]|blockquote|ul|ol)\b)/gi;
+const P_CLOSE_AFTER_BLOCK_RE = /(<\/(?:figure|p|div|h[1-6]|blockquote|ul|ol)>)\s*<\/p>/gi;
+export function unwrapBlockParagraphs(html: string): string {
+  return html.replace(P_BEFORE_BLOCK_RE, "").replace(P_CLOSE_AFTER_BLOCK_RE, "$1");
 }
 
 export function prepareArticleBodyHtml(html: string, opts: { credit?: string | null; title?: string | null } = {}): string {
@@ -227,7 +251,7 @@ export function prepareArticleBodyHtml(html: string, opts: { credit?: string | n
   let title = opts.title ? decodeHtmlEntities(opts.title).trim() : null;
   // Interviews are titled with the person's name: "by Sacha Lecca" alone.
   if (title && credit && title.toLowerCase().includes(credit.toLowerCase())) title = null;
-  const withImages = rewriteArticleBodyImages(fillEmptyAlt(fixBodyLinks(rewriteMediaUrlsInHtml(dropBlankParagraphs(html))), credit, title));
+  const withImages = unwrapBlockParagraphs(rewriteArticleBodyImages(fillEmptyAlt(fixBodyLinks(rewriteMediaUrlsInHtml(dropBlankParagraphs(html))), credit, title)));
   if (!isCdnEnabled()) return withImages;
   // Everything else that links into uploads (full-size links, video
   // sources, posters) goes to the original file on the CDN.

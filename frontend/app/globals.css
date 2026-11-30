@@ -115,6 +115,14 @@
   /* The one distance down the top of a story: hero to editing note to
      intro to the story itself. */
   --story-gap: clamp(48px, 2rem + 3vw, 192px);
+  /* Inside a story, the same for essays, features and interviews
+     (ArticleBody, InterviewBody): between blocks of text; above a
+     heading or interview question; around a photograph and between
+     photographs (32px between photographs on phones). */
+  --flow-text: 32px;
+  --flow-section: 48px;
+  --flow-photo: 64px;
+  --flow-photo-phone: 32px;
 
   /* Motion (docs/MOTION-PLAN.md). Arrivals ease out, exits ease in,
      travel eases in-out. Only transform / opacity / clip-path move. */

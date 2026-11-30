@@ -13,7 +13,7 @@
 }
 
 .body > * + * {
-  margin-top: 32px;
+  margin-top: var(--flow-text);
 }
 
 /* Figures get a noticeably larger top gap so consecutive photographs
@@ -24,8 +24,9 @@
 .body > :global(.fig-two-thirds),
 .body > :global(.fig-twoup),
 .body > :global(.fig-two-up),
-.body > :global(.fig-three-up) {
-  margin-top: 64px;
+.body > :global(.fig-three-up),
+.body > div:has(> iframe) {
+  margin-top: var(--flow-photo);
 }
 
 /* …and the same gap after a figure, so text never sits tight under a
@@ -36,8 +37,16 @@
 .body > :global(.fig-two-thirds) + *,
 .body > :global(.fig-twoup) + *,
 .body > :global(.fig-two-up) + *,
-.body > :global(.fig-three-up) + * {
-  margin-top: 64px;
+.body > :global(.fig-three-up) + *,
+.body > div:has(> iframe) + * {
+  margin-top: var(--flow-photo);
+}
+
+/* A heading starts a new section: more air above it than between
+   paragraphs (a photograph above keeps its own, larger gap). Interviews
+   give their questions the same. */
+.body > :not(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), figure, div:has(> iframe)) + :is(h1, h2, h3, h4) {
+  margin-top: var(--flow-section);
 }
 
 
@@ -65,7 +74,7 @@
    caps, the names under it on one line, comma separated. */
 .body > :global(dl.article-credits) {
   display: block;
-  margin-top: 48px;
+  margin-top: var(--flow-section);
   margin-bottom: 0;
   font-family: var(--font-ui), system-ui, sans-serif;
   color: var(--text);
@@ -195,8 +204,8 @@
   display: grid;
   /* Horizontal gap between images matches the vertical gap between
      consecutive figures so the page reads as one consistent rhythm. */
-  column-gap: 64px;
-  row-gap: 64px;
+  column-gap: var(--flow-photo);
+  row-gap: var(--flow-photo);
 }
 
 .body > :global(.fig-twoup),
@@ -227,7 +236,12 @@
     float: none;
     width: 100%;
     max-width: var(--measure);
-    margin: 0 auto;
+    /* In the column now: the same gap as any photograph, above and
+       below (it used to sit flush against the text). */
+    margin: var(--flow-photo) auto 0;
+  }
+  .body > :global(.fig-margin) + * {
+    margin-top: var(--flow-photo);
   }
 }
 
@@ -288,7 +302,6 @@
   font-size: 48px;
   line-height: var(--leading-display);
   letter-spacing: -0.01em;
-  margin-top: 24px;
   margin-bottom: 0;
 }
 
@@ -297,14 +310,12 @@
   font-weight: 700;
   font-size: 32px;
   line-height: var(--leading-title);
-  margin-top: 16px;
   margin-bottom: 0;
 }
 
 @media (max-width: 768px) {
   .body {
     padding: var(--story-gap) var(--gutter) 64px;
-    gap: 24px;
   }
 }
 
@@ -348,7 +359,7 @@
 
 /* WordPress leaves empty paragraphs (often one at the very end); in a
    gapped column each still adds a gap, so the story's end air grows. */
-.body > p:empty {
+.body > :is(p, div, h1, h2, h3, h4, h5, h6):empty {
   display: none;
 }
 
@@ -357,9 +368,9 @@
    Text above or below a photograph keeps the larger 64px. */
 @media (max-width: 640px) {
   .body {
-    --photo-gap: 32px;
+    --photo-gap: var(--flow-photo-phone);
   }
-  .body > :is(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), :global(.img-frame), figure) + :is(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), :global(.img-frame), figure) {
+  .body > :is(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), :global(.img-frame), figure, div:has(> iframe)) + :is(:global(.fig), :global(.fig-fullbleed), :global(.fig-twothirds), :global(.fig-two-thirds), :global(.fig-twoup), :global(.fig-two-up), :global(.fig-three-up), :global(.fig-margin), :global(.img-frame), figure, div:has(> iframe)) {
     margin-top: var(--photo-gap);
   }
   .body > :global(.fig-twoup),
