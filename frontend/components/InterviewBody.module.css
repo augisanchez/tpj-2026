@@ -86,26 +86,33 @@
 
 /* Interviews with more than one interviewee (JUCO, AMAMAK, Jay & Ricki
    Blakesberg): each answer opens with its speaker's name (the theme's
-   [int] shortcode) on its own line, in that speaker's colour (red,
-   blue), the way the 2015 site colour-coded them. */
+   [int] shortcode), set as a chip in that speaker's colour from the
+   system: acid for the first, cobalt for the second (text on both clears
+   4.5:1). Same chip as ContentTypeChip. */
 .body :global(.int-name) {
   display: block;
-  margin-bottom: 4px;
+  width: fit-content;
+  margin-bottom: 8px;
+  padding: 3px 4px;
+  border-radius: var(--radius);
   font-family: var(--font-ui), system-ui, sans-serif;
   font-size: 12px;
   font-weight: 700;
   line-height: 1.5;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--text);
+  background: var(--chip-active);
+  color: var(--chip-active-text);
 }
 
 .body > :global(.int-p1) :global(.int-name) {
-  color: var(--speaker-1);
+  background: var(--acid-signal);
+  color: var(--acid-ink);
 }
 
 .body > :global(.int-p2) :global(.int-name) {
-  color: var(--speaker-2);
+  background: var(--cobalt);
+  color: var(--cobalt-ink);
 }
 
 .body em,
