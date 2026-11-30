@@ -2,6 +2,7 @@
 
 import { NavLink as Link } from "./SmartLink";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import { getServerStoryBar, getStoryBar, subscribeStoryBar, type StoryBarInfo } from "@/lib/story-bar";
 import { Icon } from "./Icon";
 import { MobileDrawer, type DrawerLink, type DrawerPhotographer } from "./MobileDrawer";
@@ -45,6 +46,7 @@ export function NavClient({ recent }: { recent: DrawerPhotographer[] }) {
   // primary bar because the stored story no longer matches.
   const [storyOn, setStoryOn] = useState<StoryBarInfo | null>(null);
   const progressRef = useRef<HTMLSpanElement>(null);
+  const pathname = usePathname();
   const lastY = useRef(0);
   const ticking = useRef(false);
 
@@ -205,12 +207,12 @@ export function NavClient({ recent }: { recent: DrawerPhotographer[] }) {
           />
         </div>
       )}
-      {story && (
-        // Keyed by story, so a new page starts the bar from zero.
-        <span key={story.title} className={styles.progress} aria-hidden="true">
-          <span ref={progressRef} />
-        </span>
-      )}
+      {/* Reading progress on every page, along the bar's bottom edge;
+          it stays at the top of the window when the bar slides away.
+          Keyed by page, so a new page starts it from zero. */}
+      <span key={pathname} className={styles.progress} aria-hidden="true">
+        <span ref={progressRef} />
+      </span>
     </header>
     </>
   );
