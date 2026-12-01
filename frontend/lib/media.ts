@@ -245,6 +245,35 @@ export function dropBlankParagraphs(html: string): string {
     .replace(NBSP_BETWEEN_BLOCKS_RE, "$1\n");
 }
 
+// Caption paragraphs. The [fig] shortcode turns a blank line in a
+// caption into <br /><br />, a full empty line at caption size, so
+// "1. James Murphy" and "2. Daft Punk" sat a whole line apart. Split on
+// those breaks into block spans (a half-line gap, in globals.css), and
+// keep numbered items ("1." or "1)") on consecutive lines, so a list
+// never gets the paragraph gap.
+const FIGCAPTION_RE = /(<figcaption\b[^>]*>)([\s\S]*?)(<\/figcaption>)/gi;
+const CAPTION_PARA_BREAK_RE = /(?:\s*<br\s*\/?>\s*){2,}/i;
+const CAPTION_LINE_RE = /<br\s*\/?>/i;
+const NUMBERED_ITEM_RE = /^(?:\s|&nbsp;|<[^>]+>)*\d{1,2}[.)]\s/;
+export function tidyCaptions(html: string): string {
+  return html.replace(FIGCAPTION_RE, (whole, open: string, inner: string, close: string) => {
+    const parts = inner.split(CAPTION_PARA_BREAK_RE).map((part) => part.trim()).filter(Boolean);
+    if (parts.length < 2) return whole;
+    const paras: string[] = [];
+    for (const part of parts) {
+      const prev = paras[paras.length - 1];
+      const prevLastLine = prev?.split(CAPTION_LINE_RE).pop() ?? "";
+      if (prev && NUMBERED_ITEM_RE.test(part) && NUMBERED_ITEM_RE.test(prevLastLine)) {
+        paras[paras.length - 1] = `${prev}<br />${part}`;
+      } else {
+        paras.push(part);
+      }
+    }
+    if (paras.length === 1) return `${open}${paras[0]}${close}`;
+    return `${open}${paras.map((para) => `<span class="caption-para">${para}</span>`).join("")}${close}`;
+  });
+}
+
 // Video embeds pasted with the padding trick (padding: 56.25% 0 0 0, or
 // padding-top) size against the whole body, not their own column, so
 // they come out too tall. Swap the padding for the aspect ratio it
@@ -282,7 +311,7 @@ export function prepareArticleBodyHtml(html: string, opts: { credit?: string | n
   let title = opts.title ? decodeHtmlEntities(opts.title).trim() : null;
   // Interviews are titled with the person's name: "by Sacha Lecca" alone.
   if (title && credit && title.toLowerCase().includes(credit.toLowerCase())) title = null;
-  const withImages = normalizeEmbeds(unwrapBlockParagraphs(rewriteArticleBodyImages(fillEmptyAlt(fixBodyLinks(rewriteMediaUrlsInHtml(dropBlankParagraphs(html))), credit, title))));
+  const withImages = normalizeEmbeds(unwrapBlockParagraphs(tidyCaptions(rewriteArticleBodyImages(fillEmptyAlt(fixBodyLinks(rewriteMediaUrlsInHtml(dropBlankParagraphs(html))), credit, title)))));
   if (!isCdnEnabled()) return withImages;
   // Everything else that links into uploads (full-size links, video
   // sources, posters) goes to the original file on the CDN.

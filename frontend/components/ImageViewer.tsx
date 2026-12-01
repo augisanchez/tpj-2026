@@ -74,7 +74,11 @@ function collectImages(root: HTMLElement): ViewerImage[] {
     if (figure) {
       const figcap = figure.querySelector("figcaption");
       if (figcap) {
-        caption = (figcap.textContent ?? "").replace(/\s+/g, " ").trim();
+        // Line breaks carry no text; give each line a space so a listed
+        // caption reads "Tim Soter 2. Daft Punk", not "Tim Soter2. Daft Punk".
+        const flat = figcap.cloneNode(true) as HTMLElement;
+        flat.querySelectorAll("br, .caption-para").forEach((el) => el.after(" "));
+        caption = (flat.textContent ?? "").replace(/\s+/g, " ").trim();
       }
     }
 

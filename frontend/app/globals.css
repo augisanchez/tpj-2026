@@ -563,3 +563,12 @@ img[data-lqip][data-cached],
 :root[data-print-lite] {
   --paper-grain: none;
 }
+
+/* Caption paragraphs (lib/media.ts tidyCaptions): a blank line in a
+   caption becomes a half-line gap instead of a full empty line. */
+figcaption .caption-para {
+  display: block;
+}
+figcaption .caption-para + .caption-para {
+  margin-top: 0.75em;
+}
