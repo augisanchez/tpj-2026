@@ -122,7 +122,7 @@ export function NavClient({ recent }: { recent: DrawerPhotographer[] }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/svg/tpj_white.svg" alt="" />
     </Link>
-    <header className={`${styles.nav}${hidden ? " " + styles.hidden : ""}`}>
+    <header className={`${styles.nav}${hidden ? " " + styles.hidden : ""}`} data-story={showStory ? "" : undefined}>
       <Link href="/" className={styles.brand} aria-label="The Photographic Journal" inert={showStory}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
