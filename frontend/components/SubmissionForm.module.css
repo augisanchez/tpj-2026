@@ -252,7 +252,7 @@
 .success {
   max-width: var(--measure-page);
   margin: 0 auto 96px;
-  background: var(--chip-bg);
+  background: var(--acid); /* surface green: big fields use --acid, not the chip/signal green */
   border-radius: var(--radius);
   padding: 40px clamp(24px, 4vw, 48px);
   display: flex;
