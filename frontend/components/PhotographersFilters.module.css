@@ -123,26 +123,30 @@ div.letterMenu {
 }
 
 .letterSelect {
-  width: 72px;
+  width: 88px; /* "A–Z" at the 16px phone size, clear of the chevron */
 }
 
-/* Phones: search, letter menu and Grid / List share the first row,
-   roles below. */
+/* Phones: search and Grid / List on the first row, so the field is wide
+   enough for its whole placeholder; roles and the letter menu below. */
 @media (max-width: 768px) {
+  /* 200px bases: search and Grid / List fill row one; roles can't fit
+     beside them, so they wrap to row two and share it with the menu. */
   div.searchGroup {
     order: 0;
+    flex: 1 1 200px;
+  }
+  .viewGroup {
+    order: 1;
+  }
+  .roleGroup {
+    order: 2;
+    flex: 1 1 200px;
+    min-width: 0;
   }
   div.letterMenu {
     display: flex;
-    order: 1;
-    flex: none;
-  }
-  .viewGroup {
-    order: 2;
-  }
-  .roleGroup {
     order: 3;
-    flex-basis: 100%;
+    flex: none;
   }
 }
 
@@ -155,10 +159,10 @@ div.letterMenu {
 }
 
 @media (max-width: 640px) {
-  .roleGroup {
-    width: 100%;
-  }
   .roleScroll {
+    /* The last button fades at the edge, so the row reads as one that
+       scrolls rather than one that was cut off. */
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;

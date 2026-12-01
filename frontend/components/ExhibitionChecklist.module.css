@@ -103,13 +103,18 @@
   }
 }
 
+/* Phones: a contact sheet, three square frames to a row across the
+   full column. Fixed-height thumbs left a third of each row empty. */
 @media (max-width: 640px) {
-  .section,
-  .embedded {
-    --thumb-h: 88px;
-  }
   .strip {
-    gap: 16px 12px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 8px;
+  }
+  .frame {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
   }
 }
 

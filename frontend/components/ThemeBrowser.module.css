@@ -269,6 +269,13 @@
     grid-template-columns: minmax(0, 1fr);
     row-gap: 48px;
   }
+  /* One column: the tallest theme's stack can run hundreds of pixels
+     past the one on show, leaving a hole before the next section. The
+     stage takes the shown theme's height; a tap on a theme may move
+     what's below, which the reader is not looking at. */
+  .sizer {
+    display: none;
+  }
 }
 
 /* Phones: one scrolling row of words, bleeding to the screen edges.

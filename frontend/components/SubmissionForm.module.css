@@ -224,15 +224,22 @@
 }
 
 .submit {
+  /* The site's primary button (PurposeStatement .all, BookPage .button):
+     dark fill, light ink, small spaced capitals, 48px tall. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
   font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 600;
-  font-size: var(--text-body);
-  letter-spacing: 0.02em;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   background: var(--text);
   color: var(--surface);
   border: none;
   border-radius: var(--radius);
-  padding: 14px 28px;
+  padding: 0 28px;
   cursor: pointer;
   transition: background 150ms ease-out, color 150ms ease-out;
   align-self: flex-start;
@@ -291,5 +298,28 @@
 @media (max-width: 640px) {
   .row {
     grid-template-columns: 1fr;
+  }
+  /* Phones: the options sit in an even two-column grid instead of a
+     ragged wrap, and the send button spans the form. */
+  .chipGroup {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .chip,
+  .chipLabel {
+    display: flex;
+    justify-content: center;
+  }
+  .chipLabel {
+    width: 100%;
+    min-height: 44px;
+  }
+  /* An odd last option (Contact's "General") takes the full row. */
+  .chip:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .submit {
+    align-self: stretch;
+    min-height: 52px;
   }
 }

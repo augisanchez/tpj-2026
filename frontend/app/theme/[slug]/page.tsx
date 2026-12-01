@@ -88,6 +88,7 @@ export default async function ThemePage({ params }: Props) {
                 href: `/${item.contentType}/${item.slug}`,
                 contentTypeLabel: TYPE_LABEL[item.contentType],
                 featuredImage: item.featuredImage ?? undefined,
+                photographer: item.photographer,
               }}
             />
           ))}

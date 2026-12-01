@@ -232,17 +232,10 @@
   .profile {
     gap: 32px;
   }
+  /* Phones: portrait, name and bio share the column's left edge, like
+     every story page, instead of a centred card over a left-set bio. */
   .cover {
-    max-width: 320px;
-    justify-self: center;
-  }
-  /* On mobile, center the eyebrow + name + meta line so the photo and
-     name read as a single centered card. Bio and socials stay
-     left-aligned for readability — long paragraphs are noisier when
-     centered. */
-  .identity {
-    text-align: center;
-    align-items: center;
+    max-width: none;
   }
   .articles {
     padding-top: 64px;

@@ -5,6 +5,7 @@ import { ContentTypeChip } from "./ContentTypeChip";
 import { TpjImage } from "./TpjImage";
 import { ThemeThumbnail } from "./ThemeThumbnail";
 import styles from "./HomepageHero.module.css";
+import { CreditLine } from "./CreditLine";
 
 type Props = {
   href: string;
@@ -91,7 +92,7 @@ export function HomepageHero({
           </div>
           <h1 className={styles.title} data-reveal="lines">{title}</h1>
           {excerpt && <p className={styles.subtitle} data-reveal>{excerpt}</p>}
-          {byline && <p className={styles.byline} data-reveal>{byline}</p>}
+          {byline && <p className={styles.byline} data-reveal><CreditLine text={byline} /></p>}
         </div>
       </Link>
     </div>

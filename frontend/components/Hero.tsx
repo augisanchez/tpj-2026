@@ -1,6 +1,7 @@
 import { ContentTypeChip } from "./ContentTypeChip";
 import { TpjImage } from "./TpjImage";
 import styles from "./Hero.module.css";
+import { CreditLine } from "./CreditLine";
 
 type Props = {
   contentTypeLabel: string;
@@ -81,7 +82,7 @@ export function Hero({
               {title}
             </h1>
             {subtitle && <p className={styles.subtitle} data-reveal>{subtitle}</p>}
-            {meta && <p className={`${styles.byline} ${styles.underTitle}`} data-reveal>{meta}</p>}
+            {meta && <p className={`${styles.byline} ${styles.underTitle}`} data-reveal><CreditLine text={meta} /></p>}
             {credit && <p className={`${styles.byline} ${styles.portraitCredit}`} data-reveal>{credit}</p>}
           </div>
         </div>

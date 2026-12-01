@@ -50,17 +50,29 @@
   color: var(--muted);
 }
 
-/* Phones: the dotted line would wrap with a stray dot at a line start,
-   so the counts sit in two columns instead. */
+/* Phones: one 24px step between the sentence, the counts and the
+   button. The dotted line would wrap with a stray dot at a line start,
+   so the counts sit in two equal columns, and the button spans the
+   column with its arrow at the far edge, like a row you tap. */
 @media (max-width: 640px) {
+  .row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 24px;
+    margin-top: 24px;
+  }
   .counts {
     display: grid;
-    grid-template-columns: auto auto;
-    justify-content: start;
-    gap: 4px 24px;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 16px;
   }
   .counts li + li::before {
     content: none;
+  }
+  .all {
+    justify-content: space-between;
+    min-height: 52px;
+    padding: 0 20px;
   }
 }
 

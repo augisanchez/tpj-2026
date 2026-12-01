@@ -223,8 +223,15 @@ const NBSP_BETWEEN_BLOCKS_RE = new RegExp(`(<\\/(?:figure|p|h[1-6]|blockquote|ul
 // HTML comments ("<!-- Video One -->") never show, but WordPress wraps
 // them in paragraphs that sit in the rhythm as hidden blocks.
 const COMMENT_RE = /<!--[\s\S]*?-->/g;
+// A paragraph, heading or list item that opens on a (non-breaking)
+// space, e.g. an interview question pasted as "<h2>&nbsp;It sounds",
+// reads one space indented. Drop the space, keeping any inline tags
+// the text starts with.
+const LEADING_SPACE_RE = /(<(?:p|h[1-6]|li)\b[^>]*>(?:\s*<(?:strong|b|em|i|span)\b[^>]*>)*)(?:\s|&nbsp;|&#160;|\u00a0)+/gi;
+
 export function dropBlankParagraphs(html: string): string {
   return html
+    .replace(LEADING_SPACE_RE, "$1")
     .replace(COMMENT_RE, "")
     .replace(BLANK_P_RE, "")
     .replace(EMPTY_HEADING_RE, "")
