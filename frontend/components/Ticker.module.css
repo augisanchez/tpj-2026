@@ -17,7 +17,7 @@
   position: relative;
   height: var(--strip-h);
   overflow: hidden;
-  background: var(--bg);
+  background: var(--paper-grain-layer), var(--bg);
   color: var(--text);
   contain: layout paint;
 }

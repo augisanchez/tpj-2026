@@ -8,7 +8,7 @@
 
 /* Story pages: on the pre-footer grey, joining the band above it. */
 .prefooter {
-  background: var(--prefooter-bg);
+  background: var(--paper-grain-layer), var(--prefooter-bg);
 }
 
 /* The padding lives on the link, so the whole band is clickable, not

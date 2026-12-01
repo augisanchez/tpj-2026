@@ -1,5 +1,5 @@
 .footer {
-  background: var(--paper-grain) 0 0 / var(--paper-grain-size), var(--footer-bg);
+  background: var(--paper-grain-layer), var(--footer-bg);
   color: var(--footer-text);
   /* Side padding is the grid gutter, the same as the nav, so the brand
      mark and the link row line up with the nav above. */

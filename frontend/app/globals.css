@@ -48,6 +48,11 @@
   /* Paper grain over flat grounds (see "Print finish" at the end). */
   --paper-grain: url(/print/grain.webp);
   --paper-grain-size: 80px 80px;
+  /* One background layer. Every opaque surface in the page or brand
+     colour puts it over its fill (`background: var(--paper-grain-layer),
+     var(--bg)`), so sticky bars, bands and overlays carry the same grain
+     as the page and no flat strip shows where they meet. */
+  --paper-grain-layer: var(--paper-grain) 0 0 / var(--paper-grain-size);
 
   /* Type scale — clamps keep growing into ultrawide / 4K territory.
      Cap viewports listed inline. --text-body and the small UI labels
@@ -145,8 +150,13 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: var(--bg);
   color: var(--text);
+}
+
+/* The page ground lives on the root, so it fills the whole canvas, even
+   below a short page. */
+html {
+  background: var(--paper-grain-layer), var(--bg);
 }
 
 /* Site-wide keyboard focus ring (Build Plan §"Focus states"). Visible
@@ -545,13 +555,9 @@ img[data-lqip][data-cached],
   }
 }
 
-/* Print finish: a faint paper-grain speckle on the page ground, the end
-   band and the footer (grain.webp, 16 KB, 160px drawn at 80px), so the
-   site reads like a printed journal. */
-body {
-  background-image: var(--paper-grain);
-  background-size: var(--paper-grain-size);
-}
+/* Print finish: a faint paper-grain speckle on every flat ground (page,
+   nav, bands, overlays, footer; grain.webp, 16 KB, 160px drawn at 80px),
+   so the site reads like a printed journal. See --paper-grain-layer. */
 
 /* Save-Data or 2G/3G (head script): flat grounds, no grain download. */
 :root[data-print-lite] {

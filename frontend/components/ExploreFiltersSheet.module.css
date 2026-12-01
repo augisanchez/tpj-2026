@@ -41,7 +41,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: var(--bg);
+  background: var(--paper-grain-layer), var(--bg);
   z-index: 201;
   border-radius: var(--radius) var(--radius) 0 0;
   display: flex;
@@ -133,7 +133,7 @@
 .footer {
   border-top: 1px solid var(--border);
   padding: 16px 20px calc(16px + env(safe-area-inset-bottom));
-  background: var(--bg);
+  background: var(--paper-grain-layer), var(--bg);
 }
 
 .applyButton {

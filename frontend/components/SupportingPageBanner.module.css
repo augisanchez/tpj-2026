@@ -1,5 +1,5 @@
 .banner {
-  background: var(--acid);
+  background: var(--paper-grain-layer), var(--acid);
   color: var(--chip-text);
   padding: clamp(64px, 3rem + 4vw, 200px) var(--gutter); /* caps ~3200 */
 }

@@ -7,7 +7,7 @@
   z-index: 1100; /* over the nav (100), photo viewer (200) and nav tooltips (1000) */
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--bg);
+  background: var(--paper-grain-layer), var(--bg);
   color: var(--text);
   outline: none;
   animation: soIn 140ms var(--ease-out) both;
@@ -40,7 +40,7 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--bg);
+  background: var(--paper-grain-layer), var(--bg);
   display: flex;
   align-items: center;
   gap: clamp(12px, 0.5rem + 1vw, 24px);
