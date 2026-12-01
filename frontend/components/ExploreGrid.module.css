@@ -1,5 +1,7 @@
+/* The desktop bar is laid out as part of the page, so it stays sticky
+   for the length of the grid (a wrapper box would pin it in place). */
 .desktopFilters {
-  display: block;
+  display: contents;
 }
 
 .mobileFilters {
@@ -11,18 +13,79 @@
     display: none;
   }
   .mobileFilters {
-    display: block;
+    display: contents;
   }
 }
 
-.count {
+/* Filters sheet trigger on the left, Grid / List on the right. */
+.mobileBar {
+  justify-content: space-between;
+}
+
+/* A List URL loads with the server-rendered grid, and the script in
+   app/explore/page.tsx flags it on <html> before first paint. Keep the
+   grid invisible and one screen tall until the list replaces it, so
+   nothing visible moves (CLS) and the grid never flashes. */
+:global(html[data-explore-view="list"]) .grid {
+  visibility: hidden;
+  max-height: 100vh;
+  overflow: hidden;
+}
+
+/* The count is focused after "Clear filters"; it isn't a control. */
+.count:focus {
+  outline: none;
+}
+
+.listView {
+  margin-top: 8px;
+}
+
+/* No results: one line and a way out, left-aligned like the page. */
+.empty {
+  padding: 64px 0 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.emptyLine {
   font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 600;
-  font-size: 13px;
+  font-size: var(--text-intro);
+  line-height: var(--leading-intro);
+  color: var(--text);
+  margin: 0;
+}
+
+.emptyClear {
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--muted);
-  margin: 0 0 24px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--text);
+  border-radius: var(--radius);
+  min-height: 40px;
+  padding: 0 16px;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+@media (hover: hover) {
+  .emptyClear:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emptyClear {
+    transition: none;
+  }
 }
 
 .grid {
@@ -30,6 +93,12 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   column-gap: 24px;
   row-gap: 80px;
+}
+
+@media (min-width: 1920px) {
+  .grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 
 .sentinel {
@@ -50,7 +119,7 @@
   border: 1px solid var(--text);
   color: var(--text);
   padding: 12px 24px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   cursor: pointer;
   transition: background-color 150ms ease-out, color 150ms ease-out;
 }

@@ -1,37 +1,41 @@
 .section {
-  /* When rendered inside .homepage, inherits the responsive inner
-     indent (--homepage-padding-x). Falls back to a flat 32px elsewhere. */
-  padding: 0 var(--homepage-padding-x, 32px);
+  padding: 0 var(--gutter);
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  align-items: flex-start;
+  gap: 24px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
+/* Small section label on the left, the index link on the right. The
+   theme words below are the headline. */
 .header {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-/* Title row: link sits immediately to the right of the title, sharing
-   the typographic baseline. The display title is large enough that
-   pushing the link to the far edge of the section looked isolated. */
-.headerTop {
-  display: flex;
   align-items: baseline;
-  flex-wrap: wrap;
+  justify-content: space-between;
   gap: 16px;
 }
 
+.label {
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 .exploreLink {
+  /* 36px tall hit area (WCAG 2.5.8) without moving the layout. */
+  padding-block: 8px;
+  margin-block: -8px;
   font-family: var(--font-ui), system-ui, sans-serif;
   font-weight: 700;
   font-size: 13px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--text);
-  text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -49,137 +53,259 @@
   }
 }
 
-.title {
-  font-family: var(--font-display), Impact, sans-serif;
-  font-weight: 700;
-  font-size: clamp(28px, 3.4vw, 44px);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  color: var(--text);
-  margin: 0;
-}
-
-.description {
-  font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 400;
-  font-size: var(--text-body);
-  line-height: 1.5;
-  color: var(--muted);
-  margin: 0;
-  max-width: 56ch;
-}
-
-.chipRow {
+/* The directory wall: every theme name as one run of display words.
+   Nothing here clips; the words keep their full glyph boxes. */
+.list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
+  align-items: flex-start;
+  column-gap: 0.42em;
+  row-gap: 0.2em;
+  font-family: var(--font-display), Impact, sans-serif;
+  /* Big enough to read as a wall, small enough that the wall and the
+     cards it controls fit one screen, so a click visibly does something. */
+  font-size: clamp(24px, 0.5rem + 1.7vw, 48px);
+  /* Hang the highlighter padding into the gutter so the caps line up
+     with the label and the cards. */
+  margin-left: -0.1em;
 }
 
-.chip {
-  font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 600;
-  font-size: 13px;
-  letter-spacing: 0.04em;
+.tab {
+  font: inherit;
   color: var(--text);
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 8px 16px;
-  text-decoration: none;
-  transition: background-color 150ms ease-out, border-color 150ms ease-out,
-    color 150ms ease-out;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  /* Flex, so the button adds no line box of its own around the word. */
+  display: inline-flex;
+  border-radius: var(--radius);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The word is the visible block: dimmed at rest, full ink on hover or
+   focus, and set on an acid highlighter when active. Uppercase Oswald
+   has no descenders, so the padding balances the space above the caps
+   against the space below the baseline. */
+.word {
+  display: inline-flex;
+  align-items: flex-start;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
   white-space: nowrap;
+  padding: 0 0.1em 0.1em;
+  border-radius: var(--radius);
+  /* Inactive words in grey, not faded: #858585 is 3.3:1 on --bg, enough
+     for type this large (the 28% fade was about 2:1). */
+  color: #858585;
+  transition: color 150ms ease-out;
+}
+
+.tab:focus-visible .word {
+  color: var(--text);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .chip:hover {
-    border-color: var(--text);
-  }
-  .chipActive:hover {
-    border-color: var(--text);
-    background: var(--text);
-    color: var(--bg);
+  .tab:hover .word {
+    color: var(--text);
   }
 }
 
-.chipActive {
-  background: var(--text);
-  color: var(--bg);
-  border-color: var(--text);
+.tab[aria-selected="true"] .word {
+  background: var(--acid-signal);
+  color: var(--acid-ink);
+}
+
+/* Article count as a superscript numeral, top-aligned to the caps. */
+.count {
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: clamp(12px, 0.5rem + 0.45vw, 18px);
+  line-height: 1;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  margin: 0.55em 0 0 0.3em;
+  /* Small type needs 4.5:1: --muted, not the large words' grey. */
+  color: var(--muted);
+}
+
+.tab[aria-selected="true"] .count {
+  color: var(--acid-ink);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Live panel and the invisible per-theme sizers share one cell. */
+.stage {
+  display: grid;
+  width: 100%;
+  margin-top: 16px;
+}
+
+.stage > * {
+  grid-area: 1 / 1;
+}
+
+.sizer {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-  width: 100%;
-  margin-top: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--space-element);
+  row-gap: 56px;
+  align-content: start;
 }
 
-.selectWrap {
+/* Count tile: a 2×2 mosaic of more covers from the theme with the
+   number of articles left behind the link. Same shape as a card image. */
+.moreTile {
   position: relative;
-  display: inline-flex;
-  align-items: center;
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-img);
+  overflow: hidden;
+  /* Dark base under the cover mosaic and its veil, so the white count
+     reads (and measures) at full contrast even before images load. */
+  background: #3a3a3a;
+  color: #fff;
 }
 
-.select {
-  font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 600;
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 10px 36px 10px 16px;
-  border-radius: 999px;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-  min-width: 220px;
-}
-
-.select:focus {
-  border-color: var(--text);
-}
-
-.select:focus:not(:focus-visible) {
-  outline: none;
-}
-
-.selectChevron {
+.moreTile::before {
+  content: "";
   position: absolute;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
-  color: var(--text);
+  inset: 0;
+  background: rgba(14, 14, 14, 0.55);
+  z-index: 1;
+  transition: background-color 200ms ease-out;
 }
 
-.desktopOnly {
+.moreCount {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display), Impact, sans-serif;
+  font-weight: 700;
+  font-size: clamp(40px, 1.5rem + 2.4vw, 96px);
+  line-height: var(--leading-display);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tile plus its title: one link, laid out like an ArticleCard so the
+   tag and title line up with the cards beside it. */
+.more {
   display: flex;
+  flex-direction: column;
+  gap: 16px; /* ArticleCard's gap between photo and text */
+  color: var(--text);
+  text-decoration: none;
+  border-radius: var(--radius-img);
 }
 
-.mobileOnly {
-  display: none;
+.more:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.moreText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* ArticleCard .title + .title3up. */
+.moreTitle {
+  margin: 8px 0 0;
+  font-family: var(--font-display), Impact, sans-serif;
+  font-weight: 700;
+  font-size: clamp(22px, 0.75rem + 1.1vw, 48px);
+  line-height: var(--leading-title);
+  letter-spacing: -0.01em;
+  max-width: 22ch;
+  overflow-wrap: anywhere;
+}
+
+/* ArticleCard .titleCredit: the line under a card title. */
+.morePrompt {
+  margin: 6px 0 0;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: clamp(15px, 0.85rem + 0.15vw, 18px);
+  line-height: 1.3;
+  color: var(--text);
+  max-width: 36ch;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .more:hover .moreTile::before {
+    background: rgba(14, 14, 14, 0.35);
+  }
+}
+
+@media (max-width: 1024px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 768px) {
-  .section {
-    padding: 0 16px;
-    gap: 24px;
-  }
   .cards {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     row-gap: 48px;
+  }
+  /* One column: the tallest theme's stack can run hundreds of pixels
+     past the one on show, leaving a hole before the next section. The
+     stage takes the shown theme's height; a tap on a theme may move
+     what's below, which the reader is not looking at. */
+  .sizer {
+    display: none;
   }
 }
 
+/* Phones: one scrolling row of words, bleeding to the screen edges.
+   The vertical padding keeps glyphs and the focus ring inside the
+   scroll container, which clips on both axes once it scrolls. */
 @media (max-width: 640px) {
-  .desktopOnly {
+  .list {
+    flex-wrap: nowrap;
+    column-gap: 0.5em;
+    font-size: 30px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+    margin: -8px calc(-1 * var(--gutter));
+    padding: 8px var(--gutter);
+    position: relative;
+  }
+
+  .list::-webkit-scrollbar {
     display: none;
   }
-  .mobileOnly {
-    display: inline-flex;
+
+  .tab {
+    flex: none;
+    scroll-snap-align: start;
+  }
+
+  .stage {
+    margin-top: 8px;
   }
 }

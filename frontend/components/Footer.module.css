@@ -1,60 +1,47 @@
 .footer {
-  background: var(--footer-bg);
+  background: var(--paper-grain-layer), var(--footer-bg);
   color: var(--footer-text);
-  /* Horizontal padding mirrors Nav.module.css (40px desktop, 16px
-     mobile at the same breakpoint) so the brand mark and the link
-     row line up vertically with the nav above. */
-  padding: 100px 40px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 32px;
+  /* Side padding is the grid gutter, the same as the nav, so the brand
+     mark and the link row line up with the nav above. */
+  padding: 100px var(--gutter) 0;
+  overflow: hidden;
+  /* The wordmark sizes to the footer's inner width (cqw). */
+  container-type: inline-size;
 }
 
-.brand {
+/* Links centered, copyright under them; the cropped wordmark below is
+   the only mark in the footer. */
+.row {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.mark {
-  height: 56px;
-  width: auto;
-  display: block;
+  align-items: center;
+  gap: 24px;
+  text-align: center;
 }
 
 .copyright {
   font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  margin: 0;
-}
-
-.est {
-  font-family: var(--font-ui), system-ui, sans-serif;
   font-weight: 500;
   font-size: 12px;
-  letter-spacing: 0.02em;
-  /* Footer bg is #e5e5e5 (darker than body); --muted (#6e6e6e) only
-     hits 4.05:1 against it. Darken for AA compliance. */
+  letter-spacing: 0.04em;
+  /* On acid: #555 is 6.3:1. */
   color: #555;
   margin: 0;
 }
 
 .links {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 32px;
+  gap: 16px 32px;
 }
 
 .link {
   font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 700;
-  font-size: 11px;
-  letter-spacing: 0.12em;
+  font-weight: 600;
+  font-size: 12px; /* the site's 12px floor (audit L21) */
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--footer-text);
   text-decoration: none;
@@ -66,14 +53,106 @@
   opacity: 0.6;
 }
 
+.icon {
+  margin-right: 0.5em;
+}
+
+/* Social accounts: three ink outlines on a 44px round chip (WCAG 2.5.8
+   asks for 24; 44 suits thumbs). The negative margin keeps the chips'
+   invisible padding from pushing the row apart, so the icons sit about
+   as far from the links as the copyright does. */
+.social {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: -10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.socialLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--footer-text);
+  text-decoration: none;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+.socialLink:hover {
+  background: var(--footer-text);
+  color: var(--footer-bg);
+}
+
+.socialLink:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .socialLink {
+    transition: none;
+  }
+}
+
+/* Oversized wordmark, cropped by the footer's bottom edge. Sized to
+   the footer's inner width so it runs edge to edge at any viewport;
+   the crop shows the top of the capitals. */
+.crop {
+  --wm: 8.3cqw;
+  height: calc(var(--wm) * 0.78);
+  margin-top: 72px;
+  overflow: hidden;
+  user-select: none;
+  pointer-events: none;
+}
+
+.wordmark {
+  /* Shorter rise than the site default: a sweep, not a climb. */
+  --rise: 24px;
+  /* The crop hides the bottom of this box, so MotionRoot's "well inside
+     the viewport" test would never pass at the foot of the page. An
+     invisible 64px of padding above the type lifts the box's top edge
+     without moving the letters. */
+  margin: -64px 0 0;
+  padding-top: 64px;
+  font-family: var(--font-display), Impact, "Arial Narrow", sans-serif;
+  font-weight: 700;
+  font-size: var(--wm);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--footer-text);
+}
+
 @media (max-width: 640px) {
   .footer {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 64px 16px;
-    gap: 32px;
+    padding: 56px var(--gutter) 0;
   }
+  /* Phones get the links too (they were hidden), wrapped and centered
+     with room for thumbs. */
   .links {
-    display: none;
+    gap: 4px 20px;
+  }
+  .link {
+    padding: 10px 0;
+  }
+  /* Three lines on phones; "Journal" takes the crop. */
+  .crop {
+    --wm: 15.4cqw;
+    height: calc(var(--wm) * 2.55);
+    margin-top: 40px;
+  }
+  .wordmark {
+    line-height: 0.96;
+  }
+  .wordmark > span {
+    display: block;
   }
 }

@@ -7,10 +7,23 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 40px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  /* Content stays inside a 1,920px column on big monitors. */
+  padding: 0 var(--gutter);
+  background: var(--paper-grain-layer), var(--bg);
   transition: transform 250ms ease-out;
+}
+
+/* A faint hairline along the bar's bottom edge, over the story layer
+   too. The reading progress fills just beneath it. */
+.nav::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--border);
+  pointer-events: none;
 }
 
 .nav.hidden {
@@ -22,6 +35,8 @@
 .brand {
   display: inline-flex;
   align-items: center;
+  /* 44px tall target around the 22px wordmark. */
+  min-height: 44px;
   text-decoration: none;
   color: var(--text);
 }
@@ -36,6 +51,48 @@
   height: 26px;
   width: auto;
   display: none;
+}
+
+/* TPJ watermark: fixed bottom right, mirroring the plate counter in the
+   bottom left (PlateCounter.module.css): same breakpoint, same edge
+   inset, same rise and sink. Shown once the reader has scrolled, gone
+   at the footer. A white mark with a difference blend: it inverts
+   whatever sits behind it (near-black on the wall grey, light over dark
+   photographs), so it reads anywhere without a tab behind it. The
+   mark's edge lines up 24px in, like the counter's. */
+.watermark {
+  display: none;
+}
+
+@media (min-width: 1025px) {
+  .watermark {
+    position: fixed;
+    /* Inside the 1,920px column on ultrawide screens (audit L16). */
+    right: max(18px, calc((100% - var(--grid-max)) / 2 + 18px));
+    bottom: 12px;
+    z-index: 50;
+    display: inline-flex;
+    align-items: center;
+    padding: 6px;
+    border-radius: var(--radius);
+    mix-blend-mode: difference;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition:
+      opacity 300ms var(--ease-out),
+      transform 300ms var(--ease-out);
+  }
+  .watermark[data-on] {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .watermark img {
+    display: block;
+    height: 18px;
+    width: auto;
+  }
 }
 
 .links {
@@ -60,7 +117,12 @@
   opacity: 0.6;
 }
 
+/* Icon controls are 44px boxes; the negative margin keeps the 20px
+   glyph where it sat, so the visible spacing is unchanged. */
 .search {
+  width: 44px;
+  height: 44px;
+  margin: -12px;
   background: transparent;
   border: 0;
   padding: 0;
@@ -84,8 +146,9 @@
   cursor: pointer;
   flex-direction: column;
   gap: 5px;
-  width: 24px;
-  height: 24px;
+  width: 44px;
+  height: 44px;
+  margin: -10px;
   align-items: center;
   justify-content: center;
 }
@@ -110,12 +173,13 @@
   transform: translateY(-7px) rotate(-45deg);
 }
 
-/* Below 900px the 5 desktop links squeeze the wordmark uncomfortably,
-   so the hamburger takes over earlier than the prior 640px breakpoint.
-   Wordmark stays visible in the 641–900px band (plenty of room with
-   only the hamburger + search to its right). */
-@media (max-width: 900px) {
-  .desktopLink {
+/* Below 1080px the 6 desktop links plus Random and Search collide with
+   the wordmark (they need about 1,030px with the gutters), so the
+   hamburger takes over. Wordmark stays visible in the 641–1080px band. */
+@media (max-width: 1080px) {
+  .desktopLink,
+  .shuffle {
+    /* Random lives in the menu at these widths. */
     display: none;
   }
   .hamburger {
@@ -126,7 +190,6 @@
 @media (max-width: 640px) {
   .nav {
     height: 56px;
-    padding: 0 16px;
   }
   .wordmark {
     display: none;
@@ -135,11 +198,15 @@
     display: block;
   }
   .links {
-    gap: 16px;
+    /* Room for the 44px hit areas so they don't overlap. */
+    gap: 24px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .watermark {
+    transform: none !important;
+  }
   .nav,
   .nav.hidden {
     transform: none !important;
@@ -147,5 +214,116 @@
   }
   .hamburger span {
     transition: none !important;
+  }
+}
+
+/* Story bar: layered over the primary bar inside the same header and
+   faded in while the reader scrolls down a story (NavClient). Opacity
+   only; the primary bar stays underneath and returns on scroll up. */
+.story {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 var(--gutter);
+  background: var(--paper-grain-layer), var(--bg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+
+.story[data-on] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.storyMark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  flex: 0 0 auto;
+}
+
+.storyMark img {
+  height: 22px;
+  width: auto;
+  display: block;
+}
+
+.storyTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  /* Same type as the bar's links. */
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.storyName {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.storyArtist {
+  color: var(--muted);
+}
+
+.storyJumps {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  flex: 0 0 auto;
+}
+
+/* The story bar always has its menu button, at every width. */
+.story .hamburger {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+/* Reading progress, on every page, hanging just under the bar's
+   hairline. When the bar slides up out of view, it lands at the top
+   of the window and stays there. */
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 4px;
+  pointer-events: none;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--chip-bg);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* Phones and small tablets: title and menu only. */
+@media (max-width: 768px) {
+  .storyJumps {
+    display: none;
+  }
+  .story {
+    gap: 16px;
+  }
+  .storyMark img {
+    height: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story {
+    transition: none;
   }
 }

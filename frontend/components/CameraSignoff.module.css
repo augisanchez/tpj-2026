@@ -1,0 +1,82 @@
+/* End mark: a lockup after the last paragraph. The camera sits on
+   top of "End of photo essay" and overlaps the cap height, so its
+   multiply blend (and the shadow under it) prints into the letters.
+   The slot keeps its size before the sprite loads, so nothing shifts. */
+.mark {
+  --size: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Same air below as the story body leaves above (its bottom
+     padding, ArticleBody / InterviewBody), so the lockup sits centred
+     between the last paragraph and the end band. */
+  margin: 0 auto clamp(96px, 4rem + 5vw, 320px);
+}
+
+@media (max-width: 768px) {
+  .mark {
+    margin-bottom: 64px;
+  }
+}
+
+.slot {
+  /* Positioned (no z-index, so no stacking context) to paint over the
+     type while the sprite still multiplies into the page and letters. */
+  position: relative;
+  display: block;
+  width: var(--size);
+  height: var(--size);
+  /* --inset (from the manifest) is the empty share of the cell above
+     this camera: pulling it up by that makes the gap above end at the
+     camera itself. The pick happens off screen, so nothing visible
+     shifts. */
+  margin-top: calc(var(--size) * var(--inset, 0) * -1);
+  /* Cameras stand on the cell floor less PAD (about 8px here); this
+     lets the base dip about 8px into the tops of the letters. */
+  margin-bottom: calc(var(--size) * -0.14);
+}
+
+.end {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display), Impact, "Arial Narrow", sans-serif;
+  font-weight: 700;
+  font-size: clamp(32px, 1.25rem + 1.6vw, 56px);
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+/* One strip of square frames; background-position steps through them.
+   Multiply drops the strip's white on the light page grounds. */
+.sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-size: calc(var(--frames) * 100%) 100%;
+  background-position: 0 0;
+  mix-blend-mode: multiply;
+  animation: camera-turn calc(var(--frames) * 450ms) steps(var(--frames)) infinite;
+  animation-play-state: paused;
+}
+
+.sprite[data-run] {
+  animation-play-state: running;
+}
+
+/* Pixel offsets (percentages scale against the size difference, not
+   the frame). steps() lands on each frame's left edge and never shows
+   the end value, one frame past the last. */
+@keyframes camera-turn {
+  from { background-position: 0 0; }
+  to { background-position: calc(var(--frames) * var(--size) * -1) 0; }
+}
+
+/* Reduced motion: the front view, still. */
+@media (prefers-reduced-motion: reduce) {
+  .sprite {
+    animation: none;
+  }
+}

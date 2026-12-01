@@ -43,12 +43,13 @@ const TPJ_BYLINE_AUTHOR_META_KEY = 'tpj_byline_author';
 const TPJ_HERO_IMAGE_META_KEY = '_tpj_hero_image_id';
 
 /**
- * Postmeta key for the editorial staff-pick flag. Boolean.
- * Influences both the homepage hero carousel (one of three slides
- * is a staff-picked article) and the Dive Deeper section's weighted
- * selection.
+ * Editing note shown under the intro ("This interview has been edited
+ * for length and clarity."). Interviews default to the standard line
+ * until an editor changes it; an empty value hides the note. Features
+ * have the field with no default.
  */
-const TPJ_STAFF_PICK_META_KEY = 'tpj_staff_pick';
+const TPJ_EDITORIAL_NOTE_META_KEY = 'tpj_editorial_note';
+const TPJ_EDITORIAL_NOTE_DEFAULT  = 'This interview has been edited for length and clarity.';
 
 add_action( 'init', 'tpj_register_article_panel_meta' );
 
@@ -74,6 +75,29 @@ function tpj_register_article_panel_meta() {
 			'auth_callback'     => $auth_callback,
 		] );
 
+		// Free-text portrait credit shown on interviews, e.g.
+		// "Portraits of Olivia Bee by Joe Haeberle".
+		register_post_meta( $type, 'tpj_portrait_credit', [
+			'type'              => 'string',
+			'single'            => true,
+			'show_in_rest'      => true,
+			'sanitize_callback' => 'sanitize_text_field',
+			'auth_callback'     => $auth_callback,
+		] );
+
+		if ( 'essay' !== $type ) {
+			register_post_meta( $type, TPJ_EDITORIAL_NOTE_META_KEY, [
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				// A missing row reads as the standard note on interviews;
+				// a saved empty string means "no note".
+				'default'           => 'interview' === $type ? TPJ_EDITORIAL_NOTE_DEFAULT : '',
+				'sanitize_callback' => 'sanitize_text_field',
+				'auth_callback'     => $auth_callback,
+			] );
+		}
+
 		register_post_meta( $type, TPJ_HERO_IMAGE_META_KEY, [
 			'type'              => 'integer',
 			'single'            => true,
@@ -82,15 +106,6 @@ function tpj_register_article_panel_meta() {
 			'auth_callback'     => $auth_callback,
 		] );
 
-		register_post_meta( $type, TPJ_STAFF_PICK_META_KEY, [
-			'type'              => 'boolean',
-			'single'            => true,
-			'show_in_rest'      => true,
-			'sanitize_callback' => function ( $v ) {
-				return $v ? 1 : 0;
-			},
-			'auth_callback'     => $auth_callback,
-		] );
 	}
 }
 
@@ -126,5 +141,10 @@ function tpj_enqueue_article_panels() {
 		],
 		file_exists( $path ) ? filemtime( $path ) : null,
 		true
+	);
+	wp_add_inline_script(
+		'tpj-article-panels',
+		'window.tpjEditorialNoteDefault = ' . wp_json_encode( TPJ_EDITORIAL_NOTE_DEFAULT ) . ';',
+		'before'
 	);
 }

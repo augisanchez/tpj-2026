@@ -1,0 +1,80 @@
+[
+ {
+  "src": "/cameras/01.webp",
+  "frames": 10,
+  "cell": 144,
+  "top": 59
+ },
+ {
+  "src": "/cameras/02.webp",
+  "frames": 10,
+  "cell": 144,
+  "top": 64
+ },
+ {
+  "src": "/cameras/03.webp",
+  "frames": 10,
+  "cell": 144,
+  "top": 53
+ },
+ {
+  "src": "/cameras/04.webp",
+  "frames": 8,
+  "cell": 144,
+  "top": 52
+ },
+ {
+  "src": "/cameras/05.webp",
+  "frames": 10,
+  "cell": 144,
+  "top": 41
+ },
+ {
+  "src": "/cameras/06.webp",
+  "frames": 7,
+  "cell": 144,
+  "top": 10
+ },
+ {
+  "src": "/cameras/07.webp",
+  "frames": 8,
+  "cell": 144,
+  "top": 56
+ },
+ {
+  "src": "/cameras/08.webp",
+  "frames": 8,
+  "cell": 144,
+  "top": 59
+ },
+ {
+  "src": "/cameras/09.webp",
+  "frames": 8,
+  "cell": 144,
+  "top": 37
+ },
+ {
+  "src": "/cameras/10.webp",
+  "frames": 8,
+  "cell": 144,
+  "top": 62
+ },
+ {
+  "src": "/cameras/11.webp",
+  "frames": 8,
+  "cell": 144,
+  "top": 46
+ },
+ {
+  "src": "/cameras/12.webp",
+  "frames": 8,
+  "cell": 144,
+  "top": 49
+ },
+ {
+  "src": "/cameras/13.webp",
+  "frames": 8,
+  "cell": 144,
+  "top": 10
+ }
+]

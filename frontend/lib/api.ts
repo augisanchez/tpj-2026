@@ -10,5 +10,26 @@ if (!endpoint) {
 
 export const wpClient = new GraphQLClient(endpoint, {
   fetch: (url, init) =>
-    fetch(url, { ...init, next: { revalidate: 60 } }),
+    // One hour: WordPress refreshes the affected pages on every save
+    // (app/api/revalidate), so the timer only bounds staleness for
+    // anything the save hook misses. Shorter windows overload the CMS.
+    fetch(url, { ...init, next: { revalidate: 3600 } }),
+});
+
+/**
+ * Authenticated client for draft previews: a WordPress application
+ * password for a dedicated preview user. Never cached.
+ */
+const previewUser = process.env.WP_PREVIEW_USER;
+const previewPass = process.env.WP_PREVIEW_APP_PASSWORD;
+
+export const wpPreviewClient = new GraphQLClient(endpoint, {
+  headers:
+    previewUser && previewPass
+      ? {
+          Authorization:
+            "Basic " + Buffer.from(`${previewUser}:${previewPass}`).toString("base64"),
+        }
+      : undefined,
+  fetch: (url, init) => fetch(url, { ...init, cache: "no-store" }),
 });

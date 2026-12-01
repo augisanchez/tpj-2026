@@ -3,10 +3,39 @@
   --bg: #f2f2f2;
   --surface: #ffffff;
   --text: #1a1814;
-  --muted: #6e6e6e;
+  --muted: #6a6a6a; /* 4.8:1 on --bg (audit L4: #6e6e6e was 4.48:1) */
   --border: #ddd;
   --placeholder: #d1d1d1;
-  --chip-bg: #e4ffb1;
+  /* Pre-footer band ("Continue the thread"): one step lighter than the
+     placeholder, a step darker than the page, so it reads as a shelf
+     that runs into the footer. */
+  --prefooter-bg: #e6e6e6;
+  /* Every photograph, any size: a hairline round, like a mounted print. */
+  --radius-img: 3px;
+  /* Same corner for every other box: buttons, chips, forms, quotes. */
+  --radius: 3px;
+  /* House colors. Two, with fixed jobs:
+     Acid green is ours: brand surfaces (chips, banners, the band, the
+     footer) and the hover frame on photographs. Always full strength,
+     never tinted, always with dark ink.
+     Cobalt is for interaction only: focus rings and primary buttons.
+     Acid on the light grey has almost no edge (1.03:1), so it is never
+     used for text, outlines or anything that must be seen on --bg. */
+  /* Two greens, one hue (76deg), fixed jobs:
+     --acid is the surface green (the Air Force 1 Volt reference): big
+     fields only, the footer, bands and page banners.
+     --acid-signal is the same hue at full saturation: small marks that
+     must pop at small sizes and against photographs, the type tags,
+     photo hover frames, the active theme, row hovers. */
+  --acid: #cff26d;
+  --acid-signal: #b8fa00;
+  --acid-ink: #111111;
+  --cobalt: #2b4dff;
+  --cobalt-ink: #ffffff;
+  --accent: var(--acid-signal);
+  --accent-ink: var(--acid-ink);
+  --focus: var(--cobalt);
+  --chip-bg: var(--acid-signal);
   --chip-text: #1a1814;
   --chip-active: #1a1814;
   --chip-active-text: #e8e4df;
@@ -14,40 +43,101 @@
   --hero-text: #ffffff;
   --hero-muted: #cccccc;
   --hero-credit: #4d4d4d;
-  --footer-bg: #e5e5e5;
+  --footer-bg: var(--acid);
   --footer-text: #1a1814;
+  /* Paper grain over flat grounds (see "Print finish" at the end). */
+  --paper-grain: url(/print/grain.webp);
+  --paper-grain-size: 80px 80px;
+  /* One background layer. Every opaque surface in the page or brand
+     colour puts it over its fill (`background: var(--paper-grain-layer),
+     var(--bg)`), so sticky bars, bands and overlays carry the same grain
+     as the page and no flat strip shows where they meet. */
+  --paper-grain-layer: var(--paper-grain) 0 0 / var(--paper-grain-size);
 
-  /* Type scale */
-  --text-hero:       clamp(2.625rem, 1rem + 7.2vw, 12.5rem);
-  --text-display:    clamp(2.25rem, 1.25rem + 4.5vw, 6.75rem);
-  --text-heading-1:  clamp(2rem, 1.25rem + 3vw, 4rem);
-  --text-heading-2:  clamp(1.5rem, 1.125rem + 1.5vw, 2.5rem);
-  --text-heading-3:  clamp(1.25rem, 1rem + 0.75vw, 1.75rem);
-  --text-intro:      clamp(1.1875rem, 1rem + 0.7vw, 1.75rem);
-  --text-body:       clamp(1.0625rem, 0.9rem + 0.55vw, 1.4375rem);
-  --text-caption:    clamp(0.875rem, 0.8rem + 0.3vw, 1.125rem);
+  /* Type scale — clamps keep growing into ultrawide / 4K territory.
+     Cap viewports listed inline. --text-body and the small UI labels
+     intentionally stay at lower ceilings since they pair with the
+     reading-width prose column (760px) or fixed UI affordances. */
+  --text-hero:       clamp(2.625rem, 1rem + 7.2vw, 17.5rem);   /* caps ~3667 */
+  --text-display:    clamp(2.25rem, 1.25rem + 4.5vw, 11rem);   /* caps ~3467 */
+  --text-heading-1:  clamp(2rem, 1.25rem + 3vw, 7rem);         /* caps ~3067 */
+  --text-heading-2:  clamp(1.5rem, 1.125rem + 1.5vw, 4rem);    /* caps ~3267 */
+  --text-heading-3:  clamp(1.25rem, 1rem + 0.75vw, 2.5rem);    /* caps ~3200 */
+  --text-intro:      clamp(1.1875rem, 1rem + 0.7vw, 2.25rem);  /* caps ~2857 */
+  /* Reading text grows with the screen: 17px on phones, about 23px at
+     1440, 25px from about 1730. The reading column (--measure) is set
+     in multiples of it, so a line always holds about 66 characters
+     (the classic 45-75 range, Bringhurst's 66) at any size. */
+  --text-body:       clamp(1.0625rem, 0.75rem + 0.75vw, 1.5625rem); /* caps ~1733 */
+  --text-caption:    clamp(0.875rem, 0.8rem + 0.3vw, 1.5rem);  /* caps ~3733 */
   --text-ui:         clamp(0.75rem, 0.7rem + 0.1vw, 0.875rem);
   --text-label:      clamp(0.625rem, 0.6rem + 0.075vw, 0.75rem);
 
-  /* Spacing */
-  --space-section:  clamp(6rem, 2rem + 6vw, 15rem);
-  --space-block:    clamp(3rem, 1.25rem + 2.5vw, 6rem);
-  --space-element:  clamp(1rem, 0.75rem + 0.5vw, 2rem);
+  /* Spacing — vertical rhythm scales with viewport. */
+  --space-section:  clamp(6rem, 2rem + 6vw, 22rem);            /* caps ~3733 */
+  --space-block:    clamp(3rem, 1.25rem + 2.5vw, 9rem);        /* caps ~3520 */
+  --space-element:  clamp(1rem, 0.75rem + 0.5vw, 3rem);        /* caps ~4800 */
   --space-tight:    0.5rem;
 
-  /* Page padding */
-  --gutter: clamp(1.25rem, 0.5rem + 5vw, 15rem);
+  /* The content grid (docs/MARGIN-AUDIT-20261125.md). One side margin
+     for every page: 16px on phones, 32px from 641px, and from 1,984px
+     a centered 1,920px column. The nav, heroes, listings, article
+     bodies and footer all sit on it; only full-bleed elements (bands,
+     marquee, ticker run-off, fixed overlays) ignore it.
+       Wide      between the gutters, at most --grid-max
+       Reading   --measure, story intros and body text, about 66
+                 characters of body type (scales with --text-body)
+       Pages     --measure-page, supporting pages' text (About, Submit,
+                 Contact, Shop, banners)
+     100vw, not 100%: the token is read in nested blocks (filter bar,
+     bleeds), and must resolve the same everywhere. */
+  --grid-max: 1920px;
+  --gutter: 16px;
+  --measure: calc(var(--text-body) * 32);
+  /* Leading tightens as type grows (large type needs less air):
+     body 1.6 at 17px, 1.53 at 21px, 1.48 at 25px; ledes 1.45 at 20px
+     down to 1.3 at 36px. Linear in the font size, so it scales with
+     every clamp above. */
+  --leading-body: calc(1.225em + 6.4px);
+  --leading-intro: calc(1.1125em + 6.75px);
+  /* Display type (Oswald): three steps, by size. Looser as type gets
+     smaller. Nothing below 1: mixed-case titles need the room for
+     descenders (the "g" in "Picturing" touched "Kramer" at 0.9).
+     xl: page titles, heroes, banners (about 56px and up)
+     display: section heads, pitches, names (about 28-56px)
+     title: card, list and in-text headings (under about 28px) */
+  --leading-display-xl: 1;
+  --leading-display: 1.05;
+  --leading-title: 1.1;
+  /* All-caps titles have no descenders, so they can set tight. */
+  --leading-caps: 0.9;
+  /* Story ledes stay at most 1.4x the body size, so lede and body keep
+     the same relationship on every screen (about 37 characters a line
+     in the shared reading column). */
+  --text-lede: min(var(--text-intro), calc(var(--text-body) * 1.4));
+  --measure-page: 880px;
+  --grid-gap: 24px;
+  /* The one distance down the top of a story: hero to editing note to
+     intro to the story itself. */
+  --story-gap: clamp(48px, 2rem + 3vw, 192px);
+  /* Inside a story, the same for essays, features and interviews
+     (ArticleBody, InterviewBody): between blocks of text; above a
+     heading or interview question; around a photograph and between
+     photographs (32px between photographs on phones). */
+  --flow-text: 32px;
+  --flow-section: 48px;
+  --flow-photo: 64px;
+  --flow-photo-phone: 32px;
 
-  /* Max content width for inset homepage sections (matches the hero
-     card's 1376px content width). Sections that should breathe at the
-     wide end stop here; Hero spans edge-to-edge. */
-  --content-max: 1376px;
-
-  /* Wider stop for sections that should use more horizontal real estate
-     on big screens (theme cards, latest grid). The photographer
-     spotlight intentionally stays at --content-max to keep that block
-     focused and readable. */
-  --content-max-wide: 1800px;
+  /* Motion (docs/MOTION-PLAN.md). Arrivals ease out, exits ease in,
+     travel eases in-out. Only transform / opacity / clip-path move. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.87, 0, 0.13, 1);
+  --dur-exit: 220ms;
+  --dur-enter: 900ms;
+  --step: 70ms;
+  --rise: 48px;
 }
 
 *,
@@ -60,14 +150,19 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: var(--bg);
   color: var(--text);
+}
+
+/* The page ground lives on the root, so it fills the whole canvas, even
+   below a short page. */
+html {
+  background: var(--paper-grain-layer), var(--bg);
 }
 
 /* Site-wide keyboard focus ring (Build Plan §"Focus states"). Visible
    only on :focus-visible so click/touch focus doesn't draw a ring. */
 :focus-visible {
-  outline: 2px solid var(--chip-bg);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -76,6 +171,20 @@ body {
 main:focus,
 main:focus-visible {
   outline: none;
+}
+
+/* Short pages (search, empty results, 404) still end with the footer at
+   the bottom of the window: main grows to fill the gap. */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+body > main {
+  flex: 1 0 auto;
+  min-width: 0;
 }
 
 body {
@@ -95,8 +204,19 @@ h6 {
   font-family: var(--font-display), Impact, "Arial Narrow", sans-serif;
   font-weight: 700;
   margin: 0;
-  line-height: 1.05;
+  line-height: var(--leading-display);
   letter-spacing: -0.01em;
+}
+
+/* Even line lengths on every display title; no one-word last lines. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 a {
@@ -109,48 +229,346 @@ img {
   display: block;
 }
 
-/* ------------------------------------------------------------------ */
-/* Stagger reveal                                                     */
-/* ------------------------------------------------------------------ */
-/* Wrap any row/grid in <StaggerReveal> and its direct children fade  */
-/* up one-by-one. The reveal triggers on mount for above-the-fold     */
-/* containers and on IntersectionObserver for below-the-fold ones.    */
-/* --stagger-step is the inter-child delay (default 100ms, passed     */
-/* through as a prop on the wrapper).                                 */
 
-.stagger-children > * {
+
+/* ------------------------------------------------------------------ */
+/* Motion system: reveals, page exit, pointer hover                    */
+/* (components/MotionRoot.tsx drives the classes)                      */
+/* ------------------------------------------------------------------ */
+/* Hidden states apply only once html.motion-on is set, which          */
+/* MotionRoot does after marking the first screen as shown. The server */
+/* HTML is never hidden, so nothing waits on JavaScript to appear.     */
+
+.motion-on [data-reveal]:not(.rv-in):not([data-reveal="lines"]),
+.motion-on [data-reveal-children] > *:not(.rv-in),
+.motion-on [data-reveal-scope] figure:not(.rv-in) {
   opacity: 0;
-  transform: translateY(28px);
+  transform: translateY(var(--rise));
 }
 
-.stagger-revealed > * {
-  animation: tpj-stagger-in 700ms cubic-bezier(0.2, 0.6, 0.2, 1) forwards;
+.motion-on [data-reveal="wipe"]:not(.rv-in),
+.motion-on [data-reveal-scope] figure:not(.rv-in) {
+  opacity: 1;
+  transform: none;
+  clip-path: inset(0 0 100% 0);
 }
 
-.stagger-revealed > *:nth-child(2) { animation-delay: calc(1 * var(--stagger-step, 100ms)); }
-.stagger-revealed > *:nth-child(3) { animation-delay: calc(2 * var(--stagger-step, 100ms)); }
-.stagger-revealed > *:nth-child(4) { animation-delay: calc(3 * var(--stagger-step, 100ms)); }
-.stagger-revealed > *:nth-child(5) { animation-delay: calc(4 * var(--stagger-step, 100ms)); }
-.stagger-revealed > *:nth-child(6) { animation-delay: calc(5 * var(--stagger-step, 100ms)); }
-.stagger-revealed > *:nth-child(7) { animation-delay: calc(6 * var(--stagger-step, 100ms)); }
-.stagger-revealed > *:nth-child(8) { animation-delay: calc(7 * var(--stagger-step, 100ms)); }
-.stagger-revealed > *:nth-child(9) { animation-delay: calc(8 * var(--stagger-step, 100ms)); }
-.stagger-revealed > *:nth-child(10) { animation-delay: calc(9 * var(--stagger-step, 100ms)); }
-.stagger-revealed > *:nth-child(11) { animation-delay: calc(10 * var(--stagger-step, 100ms)); }
-.stagger-revealed > *:nth-child(12) { animation-delay: calc(11 * var(--stagger-step, 100ms)); }
+/* Only wipes keep a clip once revealed. Anything else must not be
+   clipped: text glyphs extend past their box at tight line-heights. */
+[data-reveal="wipe"].rv-in,
+[data-reveal-scope] figure.rv-in {
+  clip-path: inset(0 0 0 0);
+}
 
-@keyframes tpj-stagger-in {
-  to {
-    opacity: 1;
-    transform: translateY(0);
+/* First screen on a fresh load: shown as rendered, no entrance. */
+/* A frame still showing its loading skeleton keeps that sweep. */
+.rv-instant:not(:has(> img[data-fade]:not([data-ld]))),
+.rv-instant .rv-line-inner {
+  transition: none !important;
+  animation: none !important;
+}
+
+.motion-on [data-reveal="lines"]:not(.rv-in) {
+  opacity: 0;
+}
+
+.rv-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--dur-enter) var(--ease-out) var(--rv-d, 0ms),
+    transform var(--dur-enter) var(--ease-out) var(--rv-d, 0ms),
+    clip-path 760ms var(--ease-out) var(--rv-d, 0ms);
+}
+
+/* Line-by-line titles: each line rises inside its own mask. */
+.rv-line {
+  display: block;
+  overflow: hidden;
+  /* Room for ascenders and descenders inside the mask. Display titles
+     run at line-height 0.88-1.05, so glyphs extend past the line box;
+     the negative margins keep the layout identical. */
+  padding: 0.32em 0;
+  margin: -0.32em 0;
+}
+/* Adjacent block margins collapse to the most negative one, so between
+   two lines only -0.32em applied and split titles ran 0.32em looser than
+   unsplit ones. Doubling the margin here restores the full -0.64em. */
+.rv-line + .rv-line {
+  margin-top: -0.64em;
+}
+
+.rv-line-inner {
+  display: block;
+  transform: translateY(calc(105% + 0.7em));
+}
+
+.rv-in .rv-line-inner {
+  transform: none;
+  transition: transform 820ms var(--ease-out)
+    calc(var(--rv-d, 0ms) + var(--rv-li, 0) * 60ms);
+}
+
+/* Page exit: tagged elements on screen leave in reading order, then
+   the rest of the page fades under the logo stage. */
+.rv-out {
+  opacity: 0 !important;
+  transform: translateY(-10px) !important;
+  transition:
+    opacity var(--dur-exit) var(--ease-in) var(--rv-xd, 0ms),
+    transform var(--dur-exit) var(--ease-in) var(--rv-xd, 0ms) !important;
+}
+
+body.is-leaving main,
+body.is-leaving footer {
+  opacity: 0;
+  transition: opacity 200ms var(--ease-in) 140ms;
+}
+
+body.is-arriving main,
+body.is-arriving footer {
+  animation: tpj-arrive 300ms var(--ease-out) both;
+}
+
+@keyframes tpj-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Pointer zoom (listing pages, fine pointers only): a slow, weighted
+   camera move inside a fixed frame. Three layers, each with its own
+   clock, using the individual transform properties so they compose:
+     scale      settle-in: 1 -> 1.06 over 1.6s when the pointer arrives
+     transform  push-in:   a further 1 -> 1.06 over 9s while it stays
+                (Ken Burns), so a lingering look keeps moving
+     translate  drift:     trails the cursor with a heavy 2.2s lag
+   Drift is a percentage of the photo (max 2.5% each way), which the
+   1.06 settle always covers, so frame edges never show. Leaving
+   eases everything home over about 2s. */
+[data-pz] {
+  --pz-x: 0;
+  --pz-y: 0;
+  --pz-s: 1;
+  --pz-push: 1;
+  --pz-range: 2.5%;
+  --ease-camera: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-pz] .pz-media {
+    translate: calc(var(--pz-x) * var(--pz-range) * -2)
+      calc(var(--pz-y) * var(--pz-range) * -2);
+    scale: var(--pz-s);
+    transform: scale(var(--pz-push));
+    transition:
+      translate 2200ms var(--ease-camera),
+      scale 1800ms var(--ease-camera),
+      transform 2000ms var(--ease-camera),
+      opacity 300ms ease-out;
+    will-change: transform, scale, translate;
+  }
+
+  [data-pz].pz-on {
+    --pz-s: 1.06;
+    --pz-push: 1.06;
+  }
+
+  [data-pz].pz-on .pz-media {
+    transition:
+      translate 2200ms var(--ease-camera),
+      scale 1600ms var(--ease-camera),
+      transform 9000ms cubic-bezier(0.33, 0, 0.67, 1),
+      opacity 300ms ease-out;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stagger-children > *,
-  .stagger-revealed > * {
-    animation: none;
-    opacity: 1;
-    transform: none;
+  .rv-in,
+  .rv-in .rv-line-inner,
+  .rv-out {
+    transition: opacity 150ms linear !important;
+    transform: none !important;
+    clip-path: none !important;
   }
+  [data-pz] .pz-media {
+    transform: none !important;
+    scale: none !important;
+    translate: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Image loading. Until an image has loaded, its frame shows the
+   placeholder tone with a soft light sweep (starting after 300ms so
+   fast loads never flash it). On load the image fades in. MotionRoot
+   marks images with data-ld on load/error. html.img-fade is set by
+   the head script and dropped if the app never boots, so images can
+   never stay hidden without JavaScript.
+   Opt in: <img data-fade>, or any image inside [data-img-body].
+   --------------------------------------------------------------- */
+.img-fade img[data-fade]:not([data-ld]),
+.img-fade [data-img-body] img:not([data-ld]) {
+  opacity: 0;
+}
+
+.img-fade img[data-fade][data-ld],
+.img-fade [data-img-body] img[data-ld] {
+  animation: img-in 1400ms cubic-bezier(0.33, 0, 0.2, 1) both;
+}
+
+/* First-screen images still loading at boot: shown as they stream in
+   (page speed), with no fade, while the skeleton runs behind them. */
+.img-fade img[data-fade][data-instant],
+.img-fade [data-img-body] img[data-instant] {
+  opacity: 1;
+  animation: none;
+}
+
+/* Article body images sit in a frame sized to the photo (see
+   frameImage in lib/media.ts), so the placeholder matches the image
+   exactly and nothing reflows when it loads. */
+[data-img-body] .img-frame {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-img);
+  overflow: hidden;
+}
+/* No recorded size: hold a provisional 3:2 box while loading. */
+[data-img-body] .img-frame:not([style]):has(> img:not([data-ld])) {
+  aspect-ratio: 3 / 2;
+}
+[data-img-body] .img-frame > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+[data-img-body] .img-frame:not([style]) > img {
+  height: auto;
+}
+
+/* The skeleton: the placeholder tone with a light band sweeping
+   across. Frames that carry white type over the photo (heroes, the
+   quote) set --skeleton-base and --skeleton-sweep to a dark pair so
+   the type stays readable while the photo loads. Hover previews in
+   the Index opt in with [data-skeleton]. */
+.img-fade :has(> img[data-fade]:not([data-ld]):not([data-lqip])),
+.img-fade [data-img-body] .img-frame:has(> img:not([data-ld]):not([data-lqip])),
+[data-skeleton]:has(> img:not([data-ready])) {
+  background-color: var(--skeleton-base, var(--placeholder));
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    var(--skeleton-sweep, rgb(255 255 255 / 0.55)) 50%,
+    transparent 70%
+  );
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  animation: img-loader 1.5s cubic-bezier(0.4, 0, 0.2, 1) 300ms infinite both;
+}
+
+@keyframes img-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes img-loader {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .img-fade :has(> img[data-fade]:not([data-ld]):not([data-lqip])),
+  .img-fade [data-img-body] .img-frame:has(> img:not([data-ld]):not([data-lqip])),
+  [data-skeleton]:has(> img:not([data-ready])) {
+    animation: none;
+    background-image: none;
+  }
+  .img-fade img[data-fade][data-ld],
+  .img-fade [data-img-body] img[data-ld] {
+    animation-duration: 200ms;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Blur-up. TpjImage gives an image a tiny pre-blurred copy of itself
+   (--lqip, about 0.5KB) and data-lqip. Until the real image has loaded
+   and decoded, the image box shows that blur with a faint light sweep,
+   instead of the flat skeleton. Then the photo comes into focus (a
+   short blur-to-sharp, not an opacity fade, so nothing behind it ever
+   shows through). MotionRoot sets data-ld only after img.decode().
+   Images already loaded at mount carry data-cached and skip all of it.
+   --------------------------------------------------------------- */
+img[data-lqip] {
+  background-color: var(--skeleton-base, var(--placeholder));
+  background-image: var(--lqip);
+  background-size: cover;
+  /* Match the photo's own crop where a component sets one (heroes). */
+  background-position: var(--hero-focus, center);
+  background-repeat: no-repeat;
+}
+.img-fade img[data-fade][data-lqip]:not([data-ld]) {
+  opacity: 1;
+  background-image:
+    linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.16) 50%, transparent 70%),
+    var(--lqip);
+  background-size: 300% 100%, cover;
+  background-position: 100% 0, var(--hero-focus, center);
+  animation: lqip-sweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) 300ms infinite both;
+}
+.img-fade img[data-fade][data-lqip][data-ld] {
+  opacity: 1;
+  animation: img-focus 320ms cubic-bezier(0.33, 0, 0.2, 1) backwards;
+}
+img[data-lqip][data-cached],
+.img-fade img[data-fade][data-lqip][data-cached] {
+  background-image: none;
+  animation: none;
+  opacity: 1;
+}
+
+@keyframes lqip-sweep {
+  from { background-position: 100% 0, var(--hero-focus, center); }
+  to { background-position: 0% 0, var(--hero-focus, center); }
+}
+
+@keyframes img-focus {
+  from { filter: blur(12px); }
+  to { filter: blur(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .img-fade img[data-fade][data-lqip]:not([data-ld]) {
+    animation: none;
+    background-image: var(--lqip);
+    background-size: cover;
+    background-position: center;
+  }
+  .img-fade img[data-fade][data-lqip][data-ld] {
+    animation: none;
+  }
+}
+
+/* Content grid gutter above phone width (see --grid-max above). */
+@media (min-width: 641px) {
+  :root {
+    --gutter: max(32px, calc((100vw - var(--grid-max)) / 2));
+  }
+}
+
+/* Print finish: a faint paper-grain speckle on every flat ground (page,
+   nav, bands, overlays, footer; grain.webp, 16 KB, 160px drawn at 80px),
+   so the site reads like a printed journal. See --paper-grain-layer. */
+
+/* Save-Data or 2G/3G (head script): flat grounds, no grain download. */
+:root[data-print-lite] {
+  --paper-grain: none;
+}
+
+/* Caption paragraphs (lib/media.ts tidyCaptions): a blank line in a
+   caption becomes a half-line gap instead of a full empty line. */
+figcaption .caption-para {
+  display: block;
+}
+figcaption .caption-para + .caption-para {
+  margin-top: 0.75em;
 }

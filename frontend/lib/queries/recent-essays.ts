@@ -26,6 +26,7 @@ const RecentEssaysQuery = gql`
           node {
             sourceUrl
             altText
+            mediaDetails { width height }
             mediaDetails {
               width
               height
@@ -42,6 +43,8 @@ export type FeaturedImage = {
   alt: string;
   width?: number;
   height?: number;
+  /** Smaller rendition (~768px) for small tiles. */
+  thumb?: string;
 };
 
 export type RecentEssay = {

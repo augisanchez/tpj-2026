@@ -1,15 +1,19 @@
 .outer {
-  padding: 32px 32px 0;
+  padding: 8px var(--gutter) 0;
 }
 
 .card {
   position: relative;
   width: 100%;
   aspect-ratio: 1376 / 720;
-  border-radius: 20px;
+  /* Never taller than the screen, so the title is on the first screen. */
+  max-height: calc(100svh - 96px);
+  border-radius: var(--radius-img);
   overflow: hidden;
   background: var(--hero-bg);
   color: var(--hero-text);
+  --skeleton-base: var(--hero-bg);
+  --skeleton-sweep: rgb(255 255 255 / 0.08);
 }
 
 .image {
@@ -25,11 +29,12 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 40%;
+  height: 62%;
   background: linear-gradient(
     to bottom,
     rgba(14, 14, 14, 0) 0%,
-    rgba(14, 14, 14, 0.85) 100%
+    rgba(14, 14, 14, 0.45) 45%,
+    rgba(14, 14, 14, 0.88) 100%
   );
   pointer-events: none;
 }
@@ -54,45 +59,85 @@
   flex-direction: column;
   gap: 16px;
   align-items: flex-start;
+  /* The title sizes against this width (cqi) so its longest word fits. */
+  container-type: inline-size;
 }
 
+/* Chip and credit share one small line above the title. */
+.eyebrowRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+/* Exhibition-scale title. Size = the smaller of the length tier (wide
+   screens up to 12vw / 200px for short titles), a height cap (so long
+   titles never outgrow the card), and a width fit: --lw is the longest
+   word in weighted characters (Hero.tsx), 0.5em a safe Oswald Bold
+   lowercase width (measured ~0.4em), so no word is wider than the
+   text column. */
 .title {
+  --tier: min(clamp(64px, 12vw, 200px), 21svh);
+  --fit: calc(100cqi / (var(--lw, 10) * 0.5));
   font-family: var(--font-display), Impact, sans-serif;
   font-weight: 700;
   color: var(--hero-text);
-  font-size: clamp(56px, 4vw + 32px, 96px);
-  line-height: 0.95;
+  font-size: min(var(--tier), var(--fit));
+  /* Leading and bottom room sized so Oswald's descenders (p, g, y,
+     ~0.23em) clear the capitals on the next line and the byline below.
+     0.9 looked tighter but let "Picturing" collide with "Kramer"
+     (shared scale in globals.css: --leading-display-xl). */
+  line-height: var(--leading-display-xl);
+  padding-bottom: 0.12em;
   letter-spacing: -0.02em;
   margin: 0;
-  max-width: 900px;
+  max-width: 100%;
+  overflow-wrap: normal;
+  text-wrap: balance;
 }
+.title[data-scale="l"] { --tier: min(clamp(56px, 9.5vw, 168px), 16svh); }
+.title[data-scale="m"] { --tier: min(clamp(44px, 6.6vw, 120px), 12svh); }
+.title[data-scale="s"] { --tier: min(clamp(36px, 5vw, 96px), 9svh); }
 
 .subtitle {
-  font-family: var(--font-serif), Georgia, serif;
-  font-style: italic;
+  font-family: var(--font-ui), system-ui, sans-serif;
   font-weight: 400;
-  font-size: 24px;
-  line-height: 1.45;
+  font-size: clamp(20px, 0.9rem + 0.7vw, 40px); /* caps ~3818 */
+  line-height: 1.5;
   color: var(--hero-muted);
-  max-width: 900px;
+  max-width: 38ch;
   margin: 0;
 }
 
 .byline {
   font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 500;
+  /* One weight for both lines under the title (byline and portrait
+     credit): the regular reads cleaner on a photograph. */
+  font-weight: 400;
   font-size: 14px;
   color: var(--hero-muted);
   letter-spacing: 0.02em;
   margin: 0;
 }
 
+/* Byline under the title, as on the homepage hero card; the margin
+   clears the title's descenders. */
+.underTitle {
+  margin-top: 0.1em;
+}
+
+/* Portrait credit under the title; the margin clears its descenders. */
+.portraitCredit {
+  margin-top: 0.1em;
+}
+
 @media (max-width: 640px) {
   .outer {
-    padding: 16px 16px 0;
+    padding: 4px var(--gutter) 0;
   }
   .card {
-    border-radius: 16px;
+    border-radius: var(--radius-img);
     aspect-ratio: 4 / 5;
   }
   .credit {
@@ -107,10 +152,94 @@
     gap: 12px;
   }
   .title {
-    font-size: 56px;
+    --tier: 64px;
+  }
+  .title[data-scale="l"] { --tier: 52px; }
+  .title[data-scale="m"] { --tier: 44px; }
+  .title[data-scale="s"] { --tier: 36px; }
+  .eyebrowRow {
+    gap: 8px 12px;
   }
   .subtitle {
     display: none;
   }
 }
 
+
+/* Big monitors: keep the hero inside a 1,920px column. */
+.outer {
+  padding-inline: var(--gutter);
+}
+@media (max-width: 640px) {
+  .outer {
+    padding-inline: var(--gutter);
+  }
+}
+
+/* Phones held sideways: short hero layout. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .card {
+    aspect-ratio: auto;
+    height: calc(100svh - 72px);
+    max-height: none;
+  }
+  .stack {
+    left: 32px;
+    right: 32px;
+    bottom: 32px;
+    gap: 8px;
+  }
+  .title,
+  .title[data-scale] {
+    --tier: clamp(28px, 9svh, 44px);
+  }
+  .subtitle {
+    display: none;
+  }
+}
+
+/* Opening photo widens on scroll (desktop, scroll-driven animations
+   only). Layout is full-bleed from the start and never changes: the
+   frame clips the card back to the usual inset, and the scroll timeline
+   opens that clip to the edges (and squares the corners) over the first
+   35% of a viewport. Clip-path only, so nothing below moves (no CLS), and
+   the title is placed inside the clipped area so it is never cut. The
+   card keeps its own entrance wipe; the two clips compose.
+   Phones, short landscape screens, reduced motion and browsers without
+   animation-timeline keep the static framed card above. */
+@media (min-width: 641px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .outer {
+      padding-inline: 0;
+      container-type: inline-size;
+    }
+    .frame {
+      /* Same inset as the static layout: 32px, or the 1,920px column. */
+      --inset: max(32px, calc((100cqi - var(--grid-max)) / 2));
+      clip-path: inset(0 var(--inset) round var(--radius-img));
+      animation: hero-widen linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 35vh;
+    }
+    .card {
+      /* The framed card's height, computed from the inset width, so the
+         page is exactly as tall as before. */
+      aspect-ratio: auto;
+      height: min(
+        calc((100cqi - 2 * var(--inset)) * 720 / 1376),
+        calc(100svh - 96px)
+      );
+      border-radius: 0;
+    }
+    .stack {
+      left: calc(var(--inset) + 64px);
+      right: calc(var(--inset) + 64px);
+    }
+  }
+}
+
+@keyframes hero-widen {
+  to {
+    clip-path: inset(0 0 round 0);
+  }
+}

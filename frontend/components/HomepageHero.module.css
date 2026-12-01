@@ -1,5 +1,22 @@
 .outer {
-  padding: 32px 32px 0;
+  padding: 8px var(--gutter) 0;
+}
+
+/* Inside the carousel frame: fill it, no own corners or ratio. */
+.fillOuter {
+  position: absolute;
+  inset: 0;
+}
+
+.card.fillCard {
+  height: 100%;
+  aspect-ratio: auto;
+  max-height: none;
+  border-radius: 0;
+}
+
+.card.fillCard::after {
+  border-radius: 0;
 }
 
 .card {
@@ -7,10 +24,14 @@
   display: block;
   width: 100%;
   aspect-ratio: 1376 / 720;
-  border-radius: 20px;
+  /* Never taller than the screen: title and byline stay above the fold. */
+  max-height: calc(100svh - 96px);
+  border-radius: var(--radius-img);
   overflow: hidden;
   background: var(--hero-bg);
   color: var(--hero-text);
+  --skeleton-base: var(--hero-bg);
+  --skeleton-sweep: rgb(255 255 255 / 0.08);
   text-decoration: none;
 }
 
@@ -23,14 +44,14 @@
   inset: 0;
   pointer-events: none;
   z-index: 2;
-  border-radius: 20px;
+  border-radius: var(--radius-img);
   box-shadow: inset 0 0 0 0 transparent;
   transition: box-shadow 200ms ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .card:hover::after {
-    box-shadow: inset 0 0 0 12px var(--text);
+    box-shadow: inset 0 0 0 12px var(--accent);
   }
 }
 
@@ -47,6 +68,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: var(--hero-focus, 50% 50%);
 }
 
 .gradient {
@@ -71,7 +93,7 @@
   bottom: 64px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   align-items: flex-start;
   z-index: 1;
 }
@@ -80,27 +102,33 @@
   font-family: var(--font-display), Impact, sans-serif;
   font-weight: 700;
   color: var(--hero-text);
-  font-size: clamp(56px, 4vw + 32px, 96px);
-  line-height: 0.95;
-  letter-spacing: -0.02em;
-  margin: 0;
-  max-width: 900px;
+  font-size: clamp(48px, 1.5rem + 2.8vw, 160px);
+  /* Room for descenders on wrapped lines (same as the article hero). */
+  line-height: var(--leading-display-xl);
+  letter-spacing: -0.025em;
+  margin: 0 0 12px;
+  max-width: 14ch;
+  text-wrap: balance;
 }
 
 .subtitle {
-  font-family: var(--font-serif), Georgia, serif;
-  font-style: italic;
+  font-family: var(--font-ui), system-ui, sans-serif;
   font-weight: 400;
-  font-size: 24px;
-  line-height: 1.45;
+  font-size: clamp(17px, 0.8rem + 0.4vw, 24px);
+  line-height: 1.5;
   color: var(--hero-muted);
-  max-width: 900px;
+  max-width: 42ch;
   margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 
 .byline {
   font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 500;
+  font-weight: 400; /* matches the story hero's lines under the title */
   font-size: 14px;
   color: var(--hero-muted);
   letter-spacing: 0.02em;
@@ -109,10 +137,10 @@
 
 @media (max-width: 640px) {
   .outer {
-    padding: 16px 16px 0;
+    padding: 4px var(--gutter) 0;
   }
   .card {
-    border-radius: 16px;
+    border-radius: var(--radius-img);
     aspect-ratio: 4 / 5;
   }
   .stack {
@@ -121,15 +149,77 @@
     bottom: 24px;
     gap: 12px;
   }
+  /* The phone card is a fixed 4:5, so a long title must not outgrow it:
+     size follows the screen width and the title stops at four lines
+     (padding keeps the last line's descenders inside the clip). */
   .title {
-    font-size: 56px;
+    font-size: clamp(28px, 10.5vw, 44px);
+    margin-bottom: 4px;
+    max-width: none;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+    padding-bottom: 0.12em;
   }
   .subtitle {
     display: none;
   }
+  /* Small phones, or any phone with Safari's page zoom turned up: three
+     lines, so the label, title and byline always fit the card. */
+  @media (max-width: 359px) {
+    .title {
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+    }
+    .stack {
+      gap: 8px;
+    }
+  }
   @media (hover: hover) and (pointer: fine) {
     .card:hover::after {
-      box-shadow: inset 0 0 0 8px var(--text);
+      box-shadow: inset 0 0 0 8px var(--accent);
     }
+  }
+}
+
+/* Phones: leave room under the byline for the carousel controls. */
+@media (max-width: 640px) {
+  .fillCard .stack {
+    bottom: 56px;
+  }
+}
+
+/* Big monitors: keep the hero inside a 1,920px column. */
+.outer {
+  padding-inline: var(--gutter);
+}
+@media (max-width: 640px) {
+  .outer {
+    padding-inline: var(--gutter);
+  }
+}
+
+/* Phones held sideways: short hero layout. Label, title and byline stay
+   visible; the summary goes. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .card:not(.fillCard) {
+    aspect-ratio: auto;
+    height: calc(100svh - 72px);
+    max-height: none;
+  }
+  .stack {
+    left: 32px;
+    right: 32px;
+    bottom: 48px;
+    gap: 8px;
+  }
+  .title {
+    font-size: clamp(28px, 9svh, 44px);
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    display: none;
   }
 }

@@ -1,13 +1,15 @@
-import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
+import Link from "@/components/SmartLink";
 import { ContactForm } from "@/components/ContactForm";
 import { SupportingPageBanner } from "@/components/SupportingPageBanner";
 import styles from "@/components/ContactPage.module.css";
 
-export const metadata = {
+export const metadata = pageMetadata({
+    generatedImage: true,
   title: "Contact — The Photographic Journal",
-  description:
-    "Get in touch with The Photographic Journal for advertising, press, and general inquiries.",
-};
+  description: "Get in touch with The Photographic Journal for advertising, press, and general inquiries.",
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (
@@ -16,7 +18,7 @@ export default function ContactPage() {
         <p>Collaborators and co-conspirators wanted.</p>
       </SupportingPageBanner>
 
-      <main className={styles.page}>
+      <div className={styles.page}>
         <section className={styles.pitch}>
           <h2 className={styles.pitchHeading}>Drop us a line.</h2>
           <p className={styles.lede}>
@@ -34,7 +36,7 @@ export default function ContactPage() {
         </section>
 
         <ContactForm />
-      </main>
+      </div>
     </>
   );
 }

@@ -1,118 +1,39 @@
-/* Sticky filter bar mirroring the Explore page pattern: search field on
-   the left, alphabet shortcut floated right. Sticky behavior matches —
-   top: 0, z-index 90 (the global Nav at z-100 covers it on scroll-up,
-   and reveals it when the Nav auto-hides on scroll-down). */
-.bar {
-  position: sticky;
-  top: 0;
-  z-index: 90;
-  background: var(--bg);
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px 48px;
-  padding: 20px 32px;
-  border-bottom: 1px solid var(--border);
-  margin: 0 0 48px;
+/* The bar, field, toggle and count line come from FilterBar.module.css;
+   this file holds the alphabet shortcut and the lettered sections. */
+
+/* A to Z gets its own full-width row under the search, role and view
+   controls, starting at the gutter like everything else. */
+div.alphabetGroup {
+  flex-basis: 100%;
 }
 
-.group {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.label {
-  font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin: 0;
-  flex-shrink: 0;
-}
-
-.input {
-  font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 500;
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 8px 14px;
-  border-radius: 999px;
-  width: 280px;
-  max-width: 100%;
-  transition: border-color 150ms ease-out;
-}
-
-.input::placeholder {
-  color: var(--muted);
-}
-
-.input:hover,
-.input:focus {
-  outline: none;
-  border-color: var(--text);
-}
-
-/* Live "X of Y" annotation, shown only when search is active. Same
-   visual register as the field labels — small uppercase muted —
-   so it reads as metadata about the search, not a control. */
-.count {
-  font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin: 0;
-  flex-shrink: 0;
-}
-
-.alphabetGroup {
-  margin-left: auto;
-}
-
+/* One row, always: letters share the width, from 40px down to the
+   24px tap minimum, instead of wrapping onto a second line. */
 .alphabet {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 4px;
   align-items: center;
+  width: 100%;
 }
 
-.letterChip {
-  font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.05em;
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text);
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
+a.letter {
+  flex: 1 1 0;
+  min-width: 24px;
+  max-width: 40px;
+  padding: 0;
   justify-content: center;
-  border-radius: 999px;
-  text-decoration: none;
-  transition: background-color 150ms ease-out, border-color 150ms ease-out,
-    color 150ms ease-out;
 }
 
-.letterChip:hover {
-  border-color: var(--chip-active);
-  background: var(--chip-active);
-  color: var(--chip-active-text);
+/* The count line lines up with the page gutter. */
+.count {
+  padding-inline: var(--inset, var(--gutter));
 }
 
 .sections {
   display: flex;
   flex-direction: column;
-  gap: 80px;
+  gap: clamp(96px, 4rem + 4vw, 240px); /* caps ~4000 */
 }
 
 /* The id lives on the section, so the scroll offset has to live here
@@ -123,15 +44,29 @@
   scroll-margin-top: 96px;
 }
 
+/* Wrapper that places the letter chip at the same horizontal start as
+   the grid below — left edges align via the shared gutter padding. */
 .letterHeading {
-  padding: 0 32px;
+  padding: 0 var(--gutter);
+  margin: 0 0 clamp(40px, 1.5rem + 1.5vw, 96px); /* caps ~4267 */
+}
+
+/* The chip itself: rounded square in the brand acid green, sized
+   relative to its own type so padding scales as the letter does. */
+.letterMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--chip-bg);
+  color: var(--chip-text);
   font-family: var(--font-display), Impact, sans-serif;
   font-weight: 700;
-  font-size: clamp(40px, 5vw, 72px);
-  line-height: 1;
+  font-size: clamp(40px, 1.5rem + 2.5vw, 144px); /* caps ~4320 */
+  line-height: var(--leading-display);
   letter-spacing: -0.02em;
-  color: var(--text);
-  margin: 0 0 24px;
+  border-radius: var(--radius);
+  padding: 0.16em 0.3em 0.22em;
+  min-width: 1.4em;
 }
 
 .noResults {
@@ -143,27 +78,106 @@
 }
 
 @media (max-width: 768px) {
-  .bar {
-    padding: 16px;
-    gap: 12px 24px;
+  /* Field and Grid / List share one row; the field takes the room and
+     its label is read, not shown (the placeholder names it). */
+  div.searchGroup {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-wrap: nowrap;
   }
-  .input {
-    width: 100%;
+  div.searchGroup > span {
+    flex: 1 1 auto;
+    width: auto;
+  }
+  label.searchLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
   /* Hide the alphabet jump menu on mobile — it wraps onto several rows
      and competes with search, which is the natural find-tool with a
      soft keyboard right there. Section IDs stay rendered so any
      existing hash links keep scrolling correctly. */
-  .alphabetGroup {
+  div.alphabetGroup {
     display: none;
   }
   .letterHeading {
-    padding: 0 16px;
+    padding: 0 var(--gutter);
+    margin: 0 0 32px;
   }
   .noResults {
-    padding: 32px 16px;
+    padding: 32px var(--gutter);
   }
   .sections {
-    gap: 56px;
+    gap: 80px;
+  }
+}
+
+/* Letter menu: phones only, where the A to Z row is hidden. */
+div.letterMenu {
+  display: none;
+}
+
+.letterSelect {
+  width: 88px; /* "A–Z" at the 16px phone size, clear of the chevron */
+}
+
+/* Phones: search and Grid / List on the first row, so the field is wide
+   enough for its whole placeholder; roles and the letter menu below. */
+@media (max-width: 768px) {
+  /* 200px bases: search and Grid / List fill row one; roles can't fit
+     beside them, so they wrap to row two and share it with the menu. */
+  div.searchGroup {
+    order: 0;
+    flex: 1 1 200px;
+  }
+  .viewGroup {
+    order: 1;
+  }
+  .roleGroup {
+    order: 2;
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  div.letterMenu {
+    display: flex;
+    order: 3;
+    flex: none;
+  }
+}
+
+/* Role filter. On phones the five buttons don't fit, so the row
+   scrolls sideways inside the content width instead of pushing the
+   page wider. */
+.roleGroup {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .roleScroll {
+    /* The last button fades at the edge, so the row reads as one that
+       scrolls rather than one that was cut off. */
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    max-width: 100%;
+    min-width: 0;
+    /* Room for the focus ring inside the scroll box. */
+    padding-block: 4px;
+    margin-block: -4px;
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  .roleScroll::-webkit-scrollbar {
+    display: none;
+  }
+  .roleScroll > * {
+    flex: none;
   }
 }

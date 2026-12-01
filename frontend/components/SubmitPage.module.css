@@ -1,24 +1,24 @@
 /* Content area below the shared SupportingPageBanner */
 
 .page {
-  max-width: var(--content-max);
+  max-width: none;
   margin: 0 auto;
-  padding: clamp(64px, 8vw, 120px) 32px;
+  padding: clamp(64px, 3rem + 4vw, 240px) var(--gutter); /* caps ~4800 */
 }
 
 .pitch {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 880px;
+  max-width: var(--measure-page);
   margin: 0 auto 80px;
 }
 
 .pitchHeading {
   font-family: var(--font-display), Impact, sans-serif;
   font-weight: 700;
-  font-size: clamp(36px, 4.5vw, 56px);
-  line-height: 1.05;
+  font-size: clamp(36px, 1.5rem + 2.2vw, 120px); /* caps ~4000 */
+  line-height: var(--leading-display);
   letter-spacing: -0.015em;
   color: var(--text);
   margin: 0;
@@ -28,19 +28,21 @@
   font-family: var(--font-serif), Georgia, serif;
   font-weight: 400;
   font-size: var(--text-body);
-  line-height: 1.7;
+  line-height: var(--leading-body);
   color: var(--text);
   margin: 0;
 }
 
-/* Guidelines */
+/* Guidelines: a checklist in the page's one content column (880px,
+   same as the pitch and the form). Sections stack; each item is a
+   check mark, a short title and its description. */
 
 .guidelinesHeading {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-width: 880px;
-  margin: 0 auto 32px;
+  max-width: var(--measure-page);
+  margin: 0 auto clamp(32px, 1.25rem + 1.5vw, 64px);
 }
 
 .guidelinesEyebrow {
@@ -56,67 +58,106 @@
 .guidelinesTitle {
   font-family: var(--font-display), Impact, sans-serif;
   font-weight: 700;
-  font-size: clamp(32px, 4vw, 48px);
-  line-height: 1.05;
+  font-size: clamp(32px, 1.25rem + 2vw, 104px); /* caps ~4200 */
+  line-height: var(--leading-display);
   letter-spacing: -0.015em;
   color: var(--text);
   margin: 0;
 }
 
-.guidelinesList {
-  list-style: none;
+.guidelines {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 1rem + 1vw, 40px);
+  max-width: var(--measure-page);
   margin: 0 auto 96px;
+}
+
+/* Each section is an outlined box: label, then title and description
+   pairs. No marks or rules between items; spacing does the work. */
+.group {
+  min-width: 0;
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+  padding: clamp(16px, 0.75rem + 0.6vw, 24px) clamp(16px, 0.75rem + 0.6vw, 24px) clamp(20px, 1rem + 0.6vw, 28px);
+}
+
+.groupHeading {
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 clamp(16px, 0.75rem + 0.5vw, 24px);
+}
+
+.groupList {
+  list-style: none;
+  margin: 0;
   padding: 0;
-  max-width: 880px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(20px, 1rem + 0.6vw, 32px);
 }
 
 .guideline {
-  padding: 24px 0;
-  border-top: 1px solid var(--border);
-}
-
-.guideline:last-child {
-  border-bottom: 1px solid var(--border);
-}
-
-.guidelineText {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
+/* Same type as the About staff names and the banner text: Inter 500. */
 .guidelineHeadline {
-  font-family: var(--font-display), Impact, sans-serif;
-  font-weight: 700;
-  font-size: clamp(22px, 2.4vw, 28px);
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: clamp(18px, 0.9rem + 0.6vw, 32px);
+  line-height: 1.3;
   color: var(--text);
   margin: 0;
 }
 
 .guidelineDetail {
-  font-family: var(--font-serif), Georgia, serif;
+  font-family: var(--font-ui), system-ui, sans-serif;
   font-weight: 400;
-  font-size: var(--text-body);
-  line-height: 1.65;
+  font-size: clamp(15px, 0.85rem + 0.2vw, 18px);
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 0;
+  max-width: 62ch;
+}
+
+/* Closing note: a title over a muted line, outside the boxes. */
+.finePrint {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: clamp(8px, 0.25rem + 0.6vw, 24px);
+}
+
+.finePrintLead {
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: clamp(18px, 0.9rem + 0.6vw, 32px);
+  line-height: 1.3;
   color: var(--text);
+  margin: 0;
+}
+
+.finePrintDetail {
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-size: clamp(15px, 0.85rem + 0.2vw, 18px);
+  line-height: 1.55;
+  color: var(--muted);
   margin: 0;
 }
 
 /* Page-local override for the SupportingPageBanner title when the page
    word is long ("Submissions" overflows the default 240px max). */
 .bannerTitle {
-  font-size: clamp(48px, 11vw, 180px);
+  font-size: clamp(48px, 1.5rem + 5.5vw, 320px); /* caps ~5018 */
   letter-spacing: -0.02em;
 }
 
-@media (max-width: 768px) {
-  .page {
-    padding: 64px 16px;
-  }
-  .guideline {
-    padding: 20px 0;
-  }
-}
 

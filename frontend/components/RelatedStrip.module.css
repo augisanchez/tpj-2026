@@ -1,0 +1,45 @@
+.section {
+  /* Inside the article pre-footer band, which supplies grey and padding. */
+}
+
+/* Same section label as "About the photographer": muted caps. */
+.label {
+  margin: 0 0 24px;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Two large cards per row. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-element);
+  row-gap: 56px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 48px;
+  }
+}
+
+/* Phones: two stories, like "Continue the thread". A full column of
+   large cards reads as a second article. */
+@media (max-width: 640px) {
+  .item:nth-child(n + 3) {
+    display: none;
+  }
+}

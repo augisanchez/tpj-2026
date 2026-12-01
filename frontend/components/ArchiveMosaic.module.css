@@ -1,0 +1,217 @@
+.section {
+  padding: 0 var(--gutter);
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-element);
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.title {
+  font-family: var(--font-display), Impact, sans-serif;
+  font-weight: 700;
+  font-size: clamp(28px, 1rem + 1.8vw, 80px);
+  line-height: var(--leading-display);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.viewAll {
+  /* 36px tall hit area (WCAG 2.5.8) without moving the layout. */
+  padding-block: 8px;
+  margin-block: -8px;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.arrow {
+  display: inline-block;
+  transition: transform 200ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .viewAll:hover .arrow {
+    transform: translateX(4px);
+  }
+}
+
+/* 6-column mixed grid in two bands. Band one (4 rows): lead tile 3×2 on
+   the left, two tall, three wide, the rest square. Band two (2 rows):
+   a second lead tile 3×2 on the right, one tall, four square. Dense flow
+   closes any gaps. */
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  /* Rows scale with width only, so the mosaic keeps its shape in any
+     orientation. */
+  grid-auto-rows: clamp(170px, 16vw, 340px);
+  grid-auto-flow: dense;
+  /* Same spacing as the Recent Posts cards. */
+  gap: var(--space-element);
+}
+
+.cell {
+  min-width: 0;
+}
+
+.s0 { grid-column: span 3; grid-row: span 2; }
+.s1, .s6, .s15 { grid-row: span 2; }
+.s3, .s8, .s11 { grid-column: span 2; }
+.s14 { grid-column: 4 / span 3; grid-row: span 2; }
+
+.tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-img);
+  background: var(--placeholder);
+  color: #fff;
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Hover frame: the same inset acid border as every other card
+   (ArticleCard), drawn above the photo and its caption gradient. */
+.tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: var(--radius-img);
+  box-shadow: inset 0 0 0 0 transparent;
+  transition: box-shadow 200ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover::before {
+    box-shadow: inset 0 0 0 4px var(--accent);
+  }
+}
+
+.tile:focus-visible::before {
+  box-shadow: inset 0 0 0 4px var(--accent);
+}
+
+.tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(14, 14, 14, 0) 35%, rgba(14, 14, 14, 0.82) 100%);
+  pointer-events: none;
+}
+
+/* Same inset on the side and the bottom, like every other card and
+   hero on the site, so titles never sit tight to the bottom edge. */
+.caption {
+  --inset: clamp(16px, 0.75rem + 0.6vw, 28px);
+  position: absolute;
+  left: var(--inset);
+  right: var(--inset);
+  bottom: var(--inset);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+
+.piece {
+  font-family: var(--font-display), Impact, sans-serif;
+  font-weight: 700;
+  font-size: clamp(18px, 0.7rem + 0.7vw, 30px);
+  /* 1.12 + a 0.16em pad lets Oswald descenders (y, p, g) clear the
+     clamp's overflow clip without the top of a third line showing. */
+  line-height: var(--leading-title);
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* The year stamp: a signal-green chip, the same mark as the type tags,
+   pinned to the top-left at the caption's inset. Above the gradient,
+   below the hover frame. */
+.year {
+  --inset: clamp(12px, 0.5rem + 0.5vw, 24px);
+  position: absolute;
+  top: var(--inset);
+  left: var(--inset);
+  z-index: 1;
+  padding: 4px 6px;
+  border-radius: var(--radius);
+  background: var(--acid-signal);
+  color: var(--acid-ink);
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(12px, 0.7rem + 0.12vw, 14px);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.type {
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.s0 .caption,
+.s14 .caption {
+  --inset: clamp(24px, 1rem + 1.4vw, 48px);
+  gap: 6px;
+}
+
+.s0 .piece,
+.s14 .piece {
+  font-size: clamp(30px, 1rem + 2vw, 64px);
+}
+
+/* Phones: 2 columns, lead tile full width, first 7 tiles. */
+@media (max-width: 767px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: 44vw;
+    gap: 12px;
+  }
+  .s0 { grid-column: span 2; grid-row: span 2; }
+  .s1, .s6, .s15 { grid-row: span 1; }
+  .s3, .s8, .s11 { grid-column: span 1; }
+  .s14 { grid-column: span 1; grid-row: span 1; }
+  .cell:nth-child(n + 8) { display: none; }
+  .piece { font-size: 18px; }
+}

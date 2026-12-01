@@ -113,10 +113,13 @@ function tpj_clean_caption( $raw ) {
 /**
  * [int person='1' text='...' first='x']
  *
- * person='1' is the interviewer's question, person='2' is the subject's
- * answer. The frontend styles `.int-q` in Inter Semi-Bold and `.int-a`
- * in Source Serif 4 Regular, with sibling selectors driving the spacing
- * between turns and pairs.
+ * One answer in an interview with more than one interviewee (JUCO,
+ * AMAMAK, Jay & Ricki Blakesberg). The questions are the post's <h2>s;
+ * `person` is which interviewee speaks, by the post's interviewee_N_f /
+ * interviewee_N_l meta. The answer opens with that person's name: the
+ * full name on their first turn (`first` set), the first name after, as
+ * the 2015 theme printed it. `.int-pN` lets the frontend give each
+ * speaker their own colour; `.int-name` is the label.
  */
 function tpj_render_int( $atts ) {
 	$atts = shortcode_atts(
@@ -129,14 +132,18 @@ function tpj_render_int( $atts ) {
 		'int'
 	);
 
-	$person      = trim( (string) $atts['person'] ) === '2' ? '2' : '1';
-	$is_question = $person === '1';
-	$class       = $is_question ? 'int int-q' : 'int int-a';
-	if ( $atts['first'] !== '' ) {
-		$class .= ' int-first';
-	}
+	$person = preg_replace( '/\D/', '', (string) $atts['person'] );
+	$person = $person !== '' ? $person : '1';
+	$first  = $atts['first'] !== '';
 
-	$text = wp_kses_post( $atts['text'] );
+	$post_id = get_the_ID();
+	$given   = $post_id ? trim( (string) get_post_meta( $post_id, "interviewee_{$person}_f", true ) ) : '';
+	$family  = $post_id ? trim( (string) get_post_meta( $post_id, "interviewee_{$person}_l", true ) ) : '';
+	$name    = $first ? trim( "$given $family" ) : $given;
+	$label   = $name !== '' ? sprintf( '<span class="int-name">%s</span> ', esc_html( $name ) ) : '';
 
-	return sprintf( '<p class="%s">%s</p>', esc_attr( $class ), $text );
+	$class = 'int int-a int-p' . $person . ( $first ? ' int-first' : '' );
+	$text  = wp_kses_post( $atts['text'] );
+
+	return sprintf( '<p class="%s">%s%s</p>', esc_attr( $class ), $label, $text );
 }

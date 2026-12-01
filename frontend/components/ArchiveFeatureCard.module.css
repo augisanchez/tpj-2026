@@ -7,7 +7,7 @@
   align-items: flex-start;
   gap: 32px;
   background: var(--surface);
-  border-radius: 24px;
+  border-radius: var(--radius-img);
   padding: 48px;
   text-decoration: none;
   color: inherit;
@@ -18,14 +18,14 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  border-radius: 24px;
+  border-radius: var(--radius-img);
   box-shadow: inset 0 0 0 4px var(--border);
   transition: box-shadow 200ms ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .card:hover::after {
-    box-shadow: inset 0 0 0 12px var(--text);
+    box-shadow: inset 0 0 0 12px var(--accent);
   }
   .card:hover .ctaArrow {
     transform: translateX(4px);
@@ -39,7 +39,7 @@
   width: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--radius-img);
   background: var(--placeholder);
 }
 
@@ -62,7 +62,7 @@
   font-family: var(--font-display), Impact, sans-serif;
   font-weight: 700;
   font-size: 56px;
-  line-height: 1.05;
+  line-height: var(--leading-display);
   letter-spacing: -0.01em;
   color: var(--text);
   margin: 0;
@@ -89,7 +89,7 @@
   font-family: var(--font-serif), Georgia, serif;
   font-weight: 400;
   font-size: var(--text-body);
-  line-height: 1.7;
+  line-height: var(--leading-body);
   color: var(--text);
   margin: 0;
   /* Keep the excerpt to a few lines so the cards stay roughly the same
@@ -126,14 +126,14 @@
   .card {
     padding: 32px;
     gap: 24px;
-    border-radius: 16px;
+    border-radius: var(--radius-img);
   }
   .card::after {
-    border-radius: 16px;
+    border-radius: var(--radius-img);
   }
   @media (hover: hover) and (pointer: fine) {
     .card:hover::after {
-      box-shadow: inset 0 0 0 8px var(--text);
+      box-shadow: inset 0 0 0 8px var(--accent);
     }
   }
   .title {

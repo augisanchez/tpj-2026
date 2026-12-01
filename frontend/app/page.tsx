@@ -1,17 +1,16 @@
-import type { CSSProperties } from "react";
-import Link from "next/link";
-import { ArticleCard } from "@/components/ArticleCard";
+import { ArchiveMosaic, type MosaicTile } from "@/components/ArchiveMosaic";
 import { HomepageHeroCarousel, type HeroSlide } from "@/components/HomepageHeroCarousel";
 import { InterviewQuoteRotator } from "@/components/InterviewQuoteRotator";
 import { PurposeStatement } from "@/components/PurposeStatement";
+import { RandomBand } from "@/components/RandomBand";
 import { ScrollCue } from "@/components/ScrollCue";
-import { StaggerReveal } from "@/components/StaggerReveal";
 import { ThemeBrowser } from "@/components/ThemeBrowser";
-import { FALLBACK_PHOTOGRAPHER } from "@/lib/photographer-fallback";
+import { Ticker, type TickerItem } from "@/components/Ticker";
 import { fetchArchivalArticles } from "@/lib/queries/archival-articles";
-import { fetchArchiveFeature } from "@/lib/queries/archive-feature";
+import { fetchArchiveCounts } from "@/lib/queries/archive-counts";
+import { fetchThemeCounts } from "@/lib/queries/theme-counts";
 import { fetchEssaysByThemes } from "@/lib/queries/essays-by-theme";
-import { fetchStaffPicks } from "@/lib/queries/staff-pick";
+import { fetchFeaturedPhotographer } from "@/lib/queries/featured-photographer";
 import { fetchHomepageQuotes } from "@/lib/queries/homepage-quotes";
 import { fetchRecentEssays } from "@/lib/queries/recent-essays";
 import {
@@ -19,16 +18,14 @@ import {
   articleLabel,
   fetchRecentArticles,
 } from "@/lib/queries/recent-articles";
-import { fetchSpotlightPhotographer } from "@/lib/queries/spotlight-photographer";
 import { THEMES } from "@/lib/themes";
+import { isCdnEnabled } from "@/lib/cdn";
 import type { RecentEssay } from "@/lib/queries/recent-essays";
+import type { Metadata } from "next";
+import { pageMetadata, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
+import { SubmitMarquee } from "@/components/SubmitMarquee";
 import styles from "./page.module.css";
-
-const ARCHIVE_TYPE_LABEL = {
-  essay: "Photo Essay",
-  interview: "Interview",
-  feature: "Feature",
-} as const;
 
 function summarize(
   text: string | null | undefined,
@@ -98,34 +95,38 @@ function buildThemeGroups(
   return result;
 }
 
+export async function generateMetadata(): Promise<Metadata> {
+  // Share image: the current lead story's photo.
+  const [lead] = await fetchRecentArticles(1).catch(() => []);
+  return pageMetadata({
+    title: SITE_NAME,
+    description:
+      "The Photographic Journal publishes photo essays, photographer interviews, and topical features that explore creativity and artistic intent.",
+    path: "/",
+    image: lead?.featuredImage ?? null,
+  });
+}
+
 export default async function Home() {
   const [
     essays,
     articles,
     archivalArticles,
-    staffPicks,
-    spotlightFromDb,
-    archiveFeature,
+    featuredPhotographer,
     interviewQuotes,
     taggedThemeGroups,
+    themeCounts,
+    archiveCounts,
   ] = await Promise.all([
     // Pool used as a fallback for themes with no/few tagged essays.
     // Each theme picks 3 of these per ISR cache window; 50 gives
     // enough variety that the 11 theme groups don't visibly overlap.
     fetchRecentEssays(50),
     fetchRecentArticles(15),
-    // Older essays + interviews for the Dive Deeper featured-card
-    // slots. Pulls from outside the recent-feed window so the same
-    // visual doesn't surface in Keep Exploring or the ThemeBrowser
-    // groups adjacent on the homepage.
+    // Older essays + interviews: the Revisit grid and hero slide 2.
     fetchArchivalArticles(80, 2),
-    // Articles flagged tpj_staff_pick=1, random order. First entry
-    // powers slide 3 of the homepage hero carousel; remaining entries
-    // weight Dive Deeper's featured-essay selection. Empty list when
-    // no articles are flagged.
-    fetchStaffPicks(6),
-    fetchSpotlightPhotographer(),
-    fetchArchiveFeature(),
+    // Photographer flagged "Feature on homepage" in wp-admin, or null.
+    fetchFeaturedPhotographer().catch(() => null),
     fetchHomepageQuotes(),
     // Real per-theme groupings from the tpj-theme taxonomy. Empty
     // arrays per slug before `wp tpj tag-themes` has run; the
@@ -133,21 +134,29 @@ export default async function Home() {
     // still has cards.
     fetchEssaysByThemes(
       THEMES.map((t) => t.slug),
-      6
+      7
     ),
+    fetchThemeCounts().catch(() => ({} as Record<string, number>)),
+    fetchArchiveCounts(),
   ]);
-  const spotlight = spotlightFromDb ?? FALLBACK_PHOTOGRAPHER;
   const heroArticle = articles[0];
-  const exploreArticles = articles.slice(1, 4);
   const themePool = essays;
   const themeGroups = buildThemeGroups(taggedThemeGroups, themePool);
+  // Covers 4-7 per theme feed the count tile's 2×2 mosaic.
+  const themeExtras: Record<string, RecentEssay[]> = {};
+  for (const theme of THEMES) {
+    const shown = new Set((themeGroups[theme.slug] ?? []).map((e) => e.id));
+    themeExtras[theme.slug] = (taggedThemeGroups[theme.slug] ?? []).filter(
+      (e) => !shown.has(e.id)
+    );
+  }
 
   // Build the hero carousel slides. Three positions:
   //   1. Latest piece (whatever was just published — essay/interview/feature)
   //   2. From the archive (random pick >2 years old)
-  //   3. Staff pick (editor-flagged)
+  //   3. Featured photographer (flagged on the photographer record)
   // Each slide degrades independently: missing latest → drop slide 1,
-  // missing archival → drop slide 2, missing staff pick → drop slide 3.
+  // missing archival → drop slide 2, nothing flagged → fallback slide 3.
   // A single slide renders as a static hero (no carousel chrome).
   const heroSlides: HeroSlide[] = [];
 
@@ -160,19 +169,17 @@ export default async function Home() {
       date: heroArticle.date,
       excerpt: summarize(heroArticle.excerpt, 220),
       photographerName: heroArticle.photographerName,
+      creditPrefix: heroArticle.contentType === "feature" ? "By" : undefined,
       backgroundImage: heroArticle.featuredImage ?? undefined,
     });
   }
 
-  const archivalForHero =
-    archivalArticles.length > 0
-      ? archivalArticles[Math.floor(Math.random() * archivalArticles.length)]
-      : null;
+  const archivalForHero = pickRandom(archivalArticles, 1)[0] ?? null;
   if (archivalForHero) {
     heroSlides.push({
       key: `archival-${archivalForHero.contentType}-${archivalForHero.id}`,
       href: articleHref(archivalForHero),
-      contentTypeLabel: "From the Archive",
+      contentTypeLabel: "Revisit",
       title: archivalForHero.title,
       date: archivalForHero.date,
       excerpt: summarize(archivalForHero.excerpt, 220),
@@ -181,22 +188,21 @@ export default async function Home() {
     });
   }
 
-  // Slide 3: staff pick if any exist; otherwise fall back to the
-  // latest article of a different content type than slide 1, so the
-  // carousel still rotates through three pieces and shows content
-  // variety. If even that's not available (single content type in
-  // the feed), drop the third slide entirely.
-  const carouselStaffPick = staffPicks[0] ?? null;
-  if (carouselStaffPick) {
+  // Slide 3: featured photographer. Name, the start of their bio, and
+  // their portrait (or a cover from their work), linking to their profile. With nobody
+  // flagged, fall back to the latest article of a different content type
+  // than slide 1.
+  if (featuredPhotographer) {
     heroSlides.push({
-      key: `staff-pick-${carouselStaffPick.contentType}-${carouselStaffPick.id}`,
-      href: `/${carouselStaffPick.contentType}/${carouselStaffPick.slug}`,
-      contentTypeLabel: "Staff Pick",
-      title: carouselStaffPick.title,
-      date: carouselStaffPick.date,
-      excerpt: summarize(carouselStaffPick.excerpt, 220),
-      photographerName: carouselStaffPick.photographerName,
-      backgroundImage: carouselStaffPick.featuredImage ?? undefined,
+      key: `featured-photographer-${featuredPhotographer.slug}`,
+      href: `/artist/${featuredPhotographer.slug}`,
+      contentTypeLabel: "Featured Photographer",
+      title: featuredPhotographer.name,
+      excerpt: summarize(featuredPhotographer.bio, 220),
+      backgroundImage: featuredPhotographer.image ?? undefined,
+      collage: featuredPhotographer.collage ?? undefined,
+      // Portraits are mostly upright head-and-shoulders: keep the face in frame.
+      imageFocus: featuredPhotographer.imageIsPortrait ? "50% 22%" : undefined,
     });
   } else if (heroArticle) {
     const fallback = articles.find((a) => a.contentType !== heroArticle.contentType);
@@ -209,216 +215,95 @@ export default async function Home() {
         date: fallback.date,
         excerpt: summarize(fallback.excerpt, 220),
         photographerName: fallback.photographerName,
+        creditPrefix: fallback.contentType === "feature" ? "By" : undefined,
         backgroundImage: fallback.featuredImage ?? undefined,
       });
     }
   }
 
-  // Dive Deeper: 6 cards in two rows. Mix of curated entry points
-  // (photographer spotlight, archive feature) and discovery prompts
-  // (themes, recent essays) so the section spans the archive instead
-  // of repeating Keep Exploring.
-  const featuredCards: Array<{
-    key: string;
-    title: string;
-    date: string;
-    href: string;
-    contentTypeLabel: string;
-    description?: string;
-    showDate: boolean;
-    featuredImage?: { src: string; alt: string };
-    compositeImages?: { src: string; alt: string }[];
-  }> = [];
+  // Ticker: the latest stories with a cover, minus any already on the
+  // hero carousel.
+  const heroHrefs = new Set(heroSlides.map((h) => h.href));
+  const tickerItems: TickerItem[] = articles
+    .filter((a) => a.featuredImage && !heroHrefs.has(articleHref(a)))
+    .slice(0, 10)
+    .map((a) => ({
+      href: articleHref(a),
+      title: a.title,
+      photographer: a.photographerName,
+      image: a.featuredImage!,
+    }));
 
-  featuredCards.push({
-    key: "photographer",
-    title: spotlight.name,
-    date: new Date().toISOString(),
-    href: `/photographer/${spotlight.slug}`,
-    contentTypeLabel: "Photographer",
-    description: summarize(spotlight.bio, 160),
-    showDate: false,
-    featuredImage: spotlight.portrait ?? undefined,
-  });
-
-  if (archiveFeature) {
-    featuredCards.push({
-      key: "archive",
-      title: archiveFeature.title,
-      date: archiveFeature.date,
-      href: archiveFeature.href,
-      contentTypeLabel: ARCHIVE_TYPE_LABEL[archiveFeature.type],
-      description: summarize(archiveFeature.excerpt, 160),
-      showDate: true,
-      featuredImage: archiveFeature.featuredImage ?? undefined,
-    });
-  }
-
-  // Two random themes, each with a Spotify-playlist-style 2×2
-  // composite of its top tagged articles. The composite reads as a
-  // collection at a glance, so we don't need the prior fake stacked-
-  // paper effect or the count badge.
-  const featuredThemes = pickRandom(THEMES, 2);
-  for (const theme of featuredThemes) {
-    const groupImages = (themeGroups[theme.slug] ?? [])
-      .map((e) =>
-        e.featuredImage
-          ? { src: e.featuredImage.src, alt: e.featuredImage.alt }
-          : null
-      )
-      .filter((i): i is { src: string; alt: string } => i !== null)
-      .slice(0, 4);
-    featuredCards.push({
-      key: `theme-${theme.slug}`,
-      title: theme.name,
-      date: new Date().toISOString(),
-      href: `/theme/${theme.slug}`,
-      contentTypeLabel: "Theme",
-      description: theme.prompt,
-      showDate: false,
-      compositeImages: groupImages,
-    });
-  }
-
-  // Two articles for the Dive Deeper featured-essay slots. Staff
-  // picks are preferred when available — the editorial flag is the
-  // strongest signal we have for "this is worth resurfacing." Fall
-  // back to the >2-year-old archival pool when no fresh staff picks
-  // remain. Dedup by href since the recent-articles, recent-essays,
-  // archival, and staff-picks queries return different GraphQL
-  // global-id shapes for the same post; href is the only stable join.
-  const shownHrefs = new Set<string>([
-    heroArticle ? articleHref(heroArticle) : null,
-    ...exploreArticles.map(articleHref),
-    ...featuredCards.map((c) => c.href),
-  ].filter((x): x is string => Boolean(x)));
-
-  const staffPickHrefBuilder = (a: typeof staffPicks[number]) =>
-    `/${a.contentType}/${a.slug}`;
-  const staffPickCandidates = staffPicks.filter(
-    (a) => !shownHrefs.has(staffPickHrefBuilder(a))
-  );
-  const archivalCandidates = archivalArticles.filter(
-    (a) => !shownHrefs.has(articleHref(a))
+  // Anything already on the page (hero slides, ticker) stays out of the
+  // Revisit grid.
+  const seenHrefs = new Set<string>(
+    [...heroHrefs, ...tickerItems.map((t) => t.href)]
   );
 
-  // Pull from staff picks first, then top up from the archival pool
-  // if we don't have enough staff picks to fill both slots.
-  const FEATURED_SLOTS = 2;
-  const fromStaff = staffPickCandidates.slice(0, FEATURED_SLOTS);
-  const remainingSlots = FEATURED_SLOTS - fromStaff.length;
-  const fromArchival = remainingSlots > 0
-    ? pickRandom(archivalCandidates, remainingSlots)
-    : [];
-
-  for (const article of fromStaff) {
-    featuredCards.push({
-      key: `staff-${article.contentType}-${article.id}`,
-      title: article.title,
-      date: article.date,
-      href: staffPickHrefBuilder(article),
-      contentTypeLabel: articleLabel(article),
-      description: summarize(article.excerpt, 160),
-      showDate: true,
-      featuredImage: article.featuredImage ?? undefined,
-    });
+  // Revisit: pieces older than two years (the archival pool),
+  // none repeated from the cards above.
+  const mosaicPool = archivalArticles
+    .filter((a) => a.featuredImage && !seenHrefs.has(articleHref(a)))
+    .map((a): MosaicTile => ({
+      href: articleHref(a),
+      // With the image CDN on, Cloudflare sizes the original; otherwise use
+      // the 600px thumbnail to keep tiles light.
+      src: isCdnEnabled() ? a.featuredImage!.src : a.featuredImage!.thumb ?? a.featuredImage!.src,
+      title: a.title,
+      photographer: a.photographerName,
+      contentType: a.contentType,
+      year: a.date ? new Date(a.date).getFullYear() : null,
+    }));
+  const mosaicTiles = pickRandom(mosaicPool, 20);
+  // Lead tiles (0 and 14) are large: full image; the rest get the 600px square.
+  for (const i of [0, 14]) {
+    if (!mosaicTiles[i]) continue;
+    const lead = archivalArticles.find((x) => articleHref(x) === mosaicTiles[i].href);
+    if (lead?.featuredImage) mosaicTiles[i] = { ...mosaicTiles[i], src: lead.featuredImage.src };
   }
-  for (const article of fromArchival) {
-    featuredCards.push({
-      key: `archival-${article.contentType}-${article.id}`,
-      title: article.title,
-      date: article.date,
-      href: articleHref(article),
-      contentTypeLabel: articleLabel(article),
-      description: summarize(article.excerpt, 160),
-      showDate: true,
-      featuredImage: article.featuredImage ?? undefined,
-    });
-  }
-
-  // Final safety net: drop any featuredCards that duplicate the hero
-  // or Keep Exploring rows. Keeps Dive Deeper feeling like a distinct
-  // surface rather than a continuation of the recent feed.
-  const seenHrefs = new Set<string>([
-    heroArticle ? articleHref(heroArticle) : null,
-    ...exploreArticles.map(articleHref),
-  ].filter((x): x is string => Boolean(x)));
-  const dedupedFeaturedCards = featuredCards.filter((c) => {
-    if (seenHrefs.has(c.href)) return false;
-    seenHrefs.add(c.href);
-    return true;
-  });
 
   return (
     <div className={styles.homepage}>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: SITE_NAME,
+          url: SITE_URL,
+          potentialAction: {
+            "@type": "SearchAction",
+            target: `${SITE_URL}/search?q={search_term_string}`,
+            "query-input": "required name=search_term_string",
+          },
+        }}
+      />
       {heroSlides.length > 0 && <HomepageHeroCarousel slides={heroSlides} />}
 
       <ScrollCue />
 
-      <PurposeStatement />
+      {/* What TPJ is, what's in it, then the latest of it: one block. */}
+      <div>
+        <PurposeStatement counts={archiveCounts} />
+        {tickerItems.length > 0 && <Ticker items={tickerItems} />}
+      </div>
 
-      <section className={styles.wideSection}>
-        <div className={styles.sectionHeader}>
-          <h2 className={styles.eyebrow}>Keep Exploring</h2>
-          <Link href="/explore" className={styles.exploreLink}>
-            Explore all
-            <span className={styles.exploreArrow} aria-hidden="true">
-              →
-            </span>
-          </Link>
-        </div>
+      <RandomBand />
 
-        <StaggerReveal className={styles.latestGrid}>
-          {exploreArticles.map((article) => (
-            <ArticleCard
-              key={article.id}
-              variant="3up"
-              article={{
-                title: article.title,
-                date: article.date,
-                href: articleHref(article),
-                contentTypeLabel: articleLabel(article),
-                featuredImage: article.featuredImage ?? undefined,
-              }}
-            />
-          ))}
-        </StaggerReveal>
-      </section>
+      <ThemeBrowser
+        groups={themeGroups}
+        extras={themeExtras}
+        counts={themeCounts}
+      />
 
-      <ThemeBrowser groups={themeGroups} />
 
       <InterviewQuoteRotator quotes={interviewQuotes} />
 
-      <section className={styles.wideSection}>
-        <div className={styles.featuredHeader}>
-          <h2 className={styles.featuredTitle}>Dive Deeper</h2>
-          <p className={styles.featuredDescription}>
-            More ways further in.
-          </p>
-        </div>
+      {mosaicTiles.length >= 8 && (
+        <ArchiveMosaic tiles={mosaicTiles} total={archiveCounts?.articles ?? null} />
+      )}
 
-        <StaggerReveal
-          className={styles.featuredGrid}
-          step={120}
-        >
-          {dedupedFeaturedCards.map((card) => (
-            <ArticleCard
-              key={card.key}
-              variant="3up"
-              showDate={card.showDate}
-              compositeImages={card.compositeImages}
-              article={{
-                title: card.title,
-                date: card.date,
-                href: card.href,
-                contentTypeLabel: card.contentTypeLabel,
-                description: card.description,
-                featuredImage: card.featuredImage,
-              }}
-            />
-          ))}
-        </StaggerReveal>
-      </section>
+      {/* Last thing before the footer, same as at the end of an essay. */}
+      <SubmitMarquee />
     </div>
   );
 }

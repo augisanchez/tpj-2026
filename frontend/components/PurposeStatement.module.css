@@ -1,26 +1,145 @@
+/* Heads the latest-stories strip: the sentence, then the counts row,
+   then (in app/page.tsx) the strip itself. */
 .section {
-  /* When rendered inside .homepage, inherits the responsive inner
-     indent (--homepage-padding-x). Falls back to a flat 32px elsewhere. */
-  padding: 0 var(--homepage-padding-x, 32px);
+  padding: 0 var(--gutter);
+  margin-bottom: var(--space-block);
 }
 
+/* The intro line in Inter Medium, left-aligned like every other
+   section head. Inter runs wider than the condensed display face, so
+   it sets a step smaller with a little more leading. */
 .statement {
-  font-family: var(--font-display), Impact, sans-serif;
-  font-weight: 700;
-  /* Ramps from 32px at small phones to 42px around 1300px viewport,
-     then caps. Linear chosen so the type actually scales across the
-     laptop range instead of pinning to the max from tablet upward
-     (the prior 4.5vw + 64px combo hit the cap at ~933px). */
-  font-size: clamp(32px, 29px + 1vw, 42px);
-  line-height: 1.17;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: clamp(24px, 1rem + 1.25vw, 52px);
+  line-height: 1.3;
   letter-spacing: -0.02em;
   color: var(--text);
+  text-wrap: pretty;
   margin: 0;
-  max-width: 42ch;
+  max-width: 30ch;
 }
 
-@media (max-width: 768px) {
-  .statement {
-    max-width: none;
+/* Counts on the left, the Explore button on the right, centred on one
+   line. On narrow screens the button drops under the counts. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-top: var(--space-element);
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-size: var(--text-caption);
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.counts li + li::before {
+  content: "·";
+  padding: 0 0.6em;
+  color: var(--muted);
+}
+
+/* Phones: one 24px step between the sentence, the counts and the
+   button. The dotted line would wrap with a stray dot at a line start,
+   so the counts sit in two equal columns, and the button spans the
+   column with its arrow at the far edge, like a row you tap. */
+@media (max-width: 640px) {
+  .row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 24px;
+    margin-top: 24px;
+  }
+  .counts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 16px;
+  }
+  .counts li + li::before {
+    content: none;
+  }
+  .all {
+    justify-content: space-between;
+    min-height: 52px;
+    padding: 0 20px;
+  }
+}
+
+.count {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 160ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .count:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+.count:focus-visible,
+.all:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.all {
+  /* The site's primary button (BookPage .button): dark fill, light
+     ink, the nav's word. 48px tall for touch. */
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: var(--radius);
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 160ms ease-out, background-color 160ms ease-out, color 160ms ease-out;
+}
+
+.all:active {
+  transform: scale(0.97);
+}
+
+.arrow {
+  display: inline-block;
+  transition: transform 200ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .all:hover {
+    background: var(--chip-bg);
+    color: var(--chip-text);
+  }
+  .all:hover .arrow {
+    transform: translateX(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .count,
+  .all,
+  .arrow {
+    transition: none;
   }
 }

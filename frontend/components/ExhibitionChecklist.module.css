@@ -1,0 +1,160 @@
+/* Sits between the body (which already ends on its own bottom padding)
+   and the photographer card. */
+/* Lines up with the article's 760px text column, like the credits. */
+.section {
+  max-width: calc(var(--measure) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 0 var(--gutter) clamp(64px, 3rem + 3vw, 200px);
+  --thumb-h: clamp(96px, 4rem + 3vw, 200px);
+}
+
+/* In the end-of-story row: no width or padding of its own. */
+.embedded {
+  --thumb-h: clamp(96px, 4rem + 3vw, 200px);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+
+
+/* Same section label as "About the photographer": muted caps, no fill. */
+.label {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+
+/* Every thumbnail visible: the row wraps, nothing scrolls or hides. */
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  flex: 0 0 auto;
+}
+
+.link {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: var(--radius-img);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+.frame {
+  display: block;
+  height: var(--thumb-h);
+  width: calc(var(--thumb-h) * var(--r, 1.333));
+  border-radius: var(--radius-img);
+  overflow: hidden;
+  background: var(--placeholder);
+}
+
+.img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-img);
+}
+
+.caption {
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  transition: color 150ms ease-out;
+}
+
+.link:hover .caption,
+.link:focus-visible .caption {
+  color: var(--text);
+}
+
+/* Match the article body's 16px phone inset so the strip, the credits
+   and the text share one left edge. */
+@media (max-width: 768px) {
+  .section {
+    padding-inline: var(--gutter);
+  }
+}
+
+/* Phones: a contact sheet, three square frames to a row across the
+   full column. Fixed-height thumbs left a third of each row empty. */
+@media (max-width: 640px) {
+  .strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 8px;
+  }
+  .frame {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+
+/* Up arrow on hover and focus: the thumbnail jumps to its photograph
+   above. A signal-green chip in the corner, like the type tags. */
+.frame {
+  position: relative;
+}
+
+.jump {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius);
+  background: var(--acid-signal);
+  color: var(--acid-ink);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 150ms ease-out, transform 200ms var(--ease-out);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link:hover .jump {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.link:focus-visible .jump {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jump {
+    transform: none;
+  }
+}

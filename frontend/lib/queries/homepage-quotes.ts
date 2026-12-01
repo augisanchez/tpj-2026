@@ -69,14 +69,22 @@ export async function fetchHomepageQuotes(
       if (!quote) return null;
       const fi = node.featuredImage?.node;
       const src = fi ? rewriteMediaUrl(fi.sourceUrl) : null;
+      // The homepage quote block is built around its photograph; an
+      // interview without one never makes the homepage.
+      if (!src) return null;
       const title = decodeHtmlEntities(node.title);
       return {
         id: node.id,
         slug: node.slug,
         attribution: title,
         quote,
-        image: src ? { src, alt: fi?.altText || title } : null,
+        image: { src, alt: fi?.altText || title },
       };
     })
-    .filter((q): q is InterviewQuote => q !== null);
+    .filter((q): q is InterviewQuote => q !== null)
+    // Random order per render (ISR), so the page shows a different
+    // interview after each revalidation.
+    .map((q) => ({ q, k: Math.random() }))
+    .sort((a, b) => a.k - b.k)
+    .map(({ q }) => q);
 }

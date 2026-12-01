@@ -1,4 +1,5 @@
 import { PhotographerListCard } from "./PhotographerListCard";
+import { ArtistLinks } from "./ArtistLinks";
 import type { Photographer } from "@/lib/photographer-types";
 import styles from "./AboutPhotographerSection.module.css";
 
@@ -39,15 +40,17 @@ export function AboutPhotographerSection({
       <p className={styles.eyebrow}>{label}</p>
       <div className={styles.cards}>
         {list.map((p) => (
-          <PhotographerListCard
-            key={p.slug}
-            name={p.name}
-            slug={p.slug}
-            articleCount={p.articleCount}
-            portrait={p.portrait}
-            centered
-            compact
-          />
+          <div key={p.slug} className={styles.person}>
+            <PhotographerListCard
+              name={p.name}
+              slug={p.slug}
+              articleCount={p.articleCount}
+              portrait={p.portrait}
+              centered
+              compact
+            />
+            <ArtistLinks name={p.name} links={p.socials} />
+          </div>
         ))}
       </div>
     </section>

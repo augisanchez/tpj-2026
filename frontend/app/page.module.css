@@ -1,74 +1,25 @@
-/* Single source of vertical rhythm on the homepage. Bumped 2026-05-13
-   to be more aggressive across the whole responsive spectrum — the
-   prior values pinned mobile/laptop spacing too close to the section
-   content. Floor 8rem (128px) at small phones, linear ramps to 18rem
-   (288px) at 1920px desktop. Wrapper provides nav and footer
-   clearance via padding; the gap handles every inter-section break,
-   so individual sections shouldn't add their own vertical padding. */
+/* Single source of vertical rhythm on the homepage: the site's section
+   token, which grows with screen width only (96px phones, ~118px at
+   1440, ~147px at 1920), so a tall screen gets the same air as a wide
+   one. The gap handles every inter-section break, so individual
+   sections shouldn't add their own vertical padding. */
 .homepage {
-  --homepage-rhythm: clamp(8rem, 6rem + 10vw, 18rem);
-  /* Inner indent for content sections (Keep Exploring, ThemeBrowser,
-     PurposeStatement, Dive Deeper). Hero and InterviewQuoteRotator
-     intentionally do NOT inherit this — they keep the existing page-
-     edge gutter so the homepage reads as two indentation levels. */
-  --homepage-padding-x: clamp(1rem, -6rem + 15vw, 12rem);
+  --homepage-rhythm: var(--space-section);
   display: flex;
   flex-direction: column;
   gap: var(--homepage-rhythm);
-  padding-bottom: var(--homepage-rhythm);
+  /* The Send us pix marquee closes the page and carries its own air. */
+  padding-bottom: 0;
 }
 
-/* Indented section: uses the homepage inner-indent var when rendered
-   on the homepage; falls back to a flat 32px gutter when used elsewhere
-   (so the component stays portable). */
+/* Listing sections (Keep Exploring, Themes, Dive Deeper) share the
+   page-edge gutter with every other listing surface; the homepage no
+   longer pulls them in. Hero and InterviewQuoteRotator remain
+   edge-to-edge intentionally. */
 .wideSection {
   margin: 0 auto;
-  padding: 0 var(--homepage-padding-x, 32px);
-}
-
-/* Section header pattern shared with ThemeBrowser. Link sits inline
-   next to the title, sharing the baseline. flex-wrap drops the link
-   below on narrow viewports. */
-.sectionHeader {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin: 0 0 var(--space-element);
-}
-
-.eyebrow {
-  font-family: var(--font-display), Impact, sans-serif;
-  font-weight: 700;
-  font-size: clamp(28px, 3.4vw, 44px);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  color: var(--text);
-  margin: 0;
-}
-
-.exploreLink {
-  font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text);
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.exploreArrow {
-  display: inline-block;
-  transition: transform 200ms ease-out;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .exploreLink:hover .exploreArrow {
-    transform: translateX(4px);
-  }
+  padding: 0 var(--gutter);
+  width: 100%;
 }
 
 /* Latest grid: 3 across at tablet+, 1 on mobile. Clean single row at
@@ -98,8 +49,8 @@
 .featuredTitle {
   font-family: var(--font-display), Impact, sans-serif;
   font-weight: 700;
-  font-size: clamp(28px, 3.4vw, 44px);
-  line-height: 1.05;
+  font-size: clamp(28px, 1rem + 1.8vw, 80px); /* caps ~3556 */
+  line-height: var(--leading-display);
   letter-spacing: -0.02em;
   color: var(--text);
   margin: 0 0 12px;
@@ -109,7 +60,7 @@
   font-family: var(--font-ui), system-ui, sans-serif;
   font-weight: 400;
   font-size: var(--text-body);
-  line-height: 1.5;
+  line-height: var(--leading-body);
   color: var(--muted);
   margin: 0;
 }
@@ -132,8 +83,3 @@
   }
 }
 
-@media (max-width: 768px) {
-  .wideSection {
-    padding: 0 16px;
-  }
-}

@@ -2,6 +2,7 @@ import { gql } from "graphql-request";
 import { rewriteMediaUrl } from "../media";
 import { htmlToInlineText, slugifyName, titleCaseName } from "../text-utils";
 import type { Photographer } from "@/lib/photographer-types";
+import { buildSocialLinks } from "../social-links";
 
 export const LinkedPhotographerFields = gql`
   linkedPhotographer {
@@ -112,6 +113,7 @@ export function rawLinkedPhotographerToPhotographer(
     bio,
     articleCount: raw.linkedArticleCount ?? 0,
     portrait: portraitSrc ? { src: portraitSrc, alt: name } : undefined,
+    socials: buildSocialLinks(raw).map(({ label, href }) => ({ label, href })),
   };
 }
 
@@ -170,12 +172,132 @@ export function resolveArticlePhotographers(input: {
   return names.map(buildPhantomPhotographer);
 }
 
+/** A credit line: "Model:", "Styling:", "Hair & Makeup:", "Assistance & Moral Support:"... */
+const CREDIT_LINE =
+  /^(?:credits?\s*:?\s*)?(?:models?|muses?|styl(?:ing|ist|ists|ed by)|hair|make[- ]?up|mua|talent|props?|lighting|video(?:graphy| by)?|wardrobe|assist(?:ant|ants|ance|ed by)?|casting|retouch(?:ing|er)?|(?:art |creative )?direction|creative director|art director|producers?|production|grooming|set design|nails|jewel(?:le)?ry|special thanks|thanks to|featuring|locations?|clothing|shot on)\b[^:]{0,40}:/i;
+
+const BLOCK_BREAK =
+  /<\/?(?:p|div|h[1-6]|li|ul|ol|blockquote|figure|section|span)\b[^>]*>|<br\s*\/?>/gi;
+
+function creditText(segment: string): string {
+  return segment
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;|&#160;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Keep only links (href) from a credit segment; drop unbalanced markup. */
+function cleanCreditHtml(segment: string): string {
+  const kept = segment
+    .replace(/<a\b[^>]*?href\s*=\s*("[^"]*"|'[^']*')[^>]*>/gi, '<a href=$1 target="_blank" rel="noopener">')
+    .replace(/<(?!\/?a\b)[^>]+>/gi, "")
+    .replace(/&nbsp;|&#160;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const opens = (kept.match(/<a\b/gi) ?? []).length;
+  const closes = (kept.match(/<\/a>/gi) ?? []).length;
+  return opens === closes ? kept : kept.replace(/<[^>]+>/g, "");
+}
+
+/** Credit lines (model, styling, hair...) found after the legacy bio block. */
+export function extractLegacyCredits(tail: string): string[] {
+  const out: string[] = [];
+  // After a label with nothing beside it ("Models:"), the names follow
+  // on their own short lines.
+  let follow = 0;
+  for (const seg of tail.split(BLOCK_BREAK)) {
+    const text = creditText(seg);
+    if (!text) continue;
+    if (CREDIT_LINE.test(text)) {
+      out.push(cleanCreditHtml(seg));
+      follow = /:$/.test(text) ? 12 : 0;
+    } else if (follow > 0 && text.length <= 100 && !/:$/.test(text)) {
+      out.push(cleanCreditHtml(seg));
+      follow--;
+    } else {
+      follow = 0;
+    }
+  }
+  return out.filter(Boolean);
+}
+
+/** Index of the first colon outside markup (an href's "https:" doesn't count). */
+function labelColon(html: string): number {
+  let inTag = false;
+  for (let i = 0; i < html.length; i++) {
+    const c = html[i];
+    if (c === "<") inTag = true;
+    else if (c === ">") inTag = false;
+    else if (c === ":" && !inTag) return i;
+  }
+  return -1;
+}
+
+type CreditEntry = { label: string; values: string[] };
+
+/**
+ * Group credit lines into label/value pairs for the colophon. Each line
+ * splits on its first colon: "Model: Clair Banks" -> Model / Clair Banks.
+ * A line with no label (a name under a bare "Models:" heading) joins the
+ * preceding label's values, one per line. "Clothing by:" reads as
+ * "Clothing"; a leading "Credits:" is dropped.
+ */
+export function groupCredits(lines: string[]): CreditEntry[] {
+  const out: CreditEntry[] = [];
+  for (const raw of lines) {
+    // "Images 1 & 8 –<a>Name</a>": give the dash its space back.
+    let line = raw.replace(/([–—])(?=<a\b)/g, "$1 ").trim();
+    let at = labelColon(line);
+    let label = at === -1 ? "" : creditText(line.slice(0, at));
+    if (/^credits?$/i.test(label)) {
+      line = line.slice(at + 1).trim();
+      at = labelColon(line);
+      label = at === -1 ? "" : creditText(line.slice(0, at));
+    }
+    // A long "label" is a sentence with a colon in it, not a label.
+    if (label && label.length <= 40) {
+      const value = line.slice(at + 1).trim();
+      out.push({
+        label: label.replace(/\s+by$/i, ""),
+        values: value && creditText(value) ? [value] : [],
+      });
+    } else if (out.length > 0) {
+      out[out.length - 1].values.push(line);
+    } else {
+      out.push({ label: "", values: [line] });
+    }
+  }
+  return out.filter((e) => e.values.length > 0);
+}
+
+function escapeText(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/** Credit lines as a definition list: <dt>Model</dt><dd>Clair Banks</dd>. */
+export function creditsToDefinitionList(lines: string[]): string {
+  const entries = groupCredits(lines);
+  if (entries.length === 0) return "";
+  const rows = entries
+    .map(
+      (e) =>
+        // Names under one label read as one line: "A, B, C".
+        `<div><dt>${escapeText(e.label)}</dt><dd>${e.values.join(", ")}</dd></div>`
+    )
+    .join("");
+  return `<dl class="article-credits">${rows}</dl>`;
+}
+
 /**
  * Strip the legacy photographer block (everything from
  * `<div class="circletar"></div>` to end of content) so the structured
  * Photographer card at the bottom of the article isn't visually duplicated
  * by the inline blob. Only stripped when we have a linked photographer
- * to display in its place.
+ * to display in its place. Credit lines in that block (model, styling,
+ * hair...) are kept and re-added as a colophon: a definition list of
+ * label / name pairs.
  */
 export function stripPhotographerBlob(html: string): string {
   const idx = html.toLowerCase().indexOf('<div class="circletar"');
@@ -185,5 +307,41 @@ export function stripPhotographerBlob(html: string): string {
     /(?:\s|<p[^>]*>\s*(?:&nbsp;| )?\s*<\/p>)+$/i,
     ""
   );
-  return html.slice(0, trimmed.length);
+  const dl = creditsToDefinitionList(extractLegacyCredits(html.slice(idx)));
+  return html.slice(0, trimmed.length) + (dl ? `\n${dl}` : "");
+}
+
+/**
+ * Lift the story's credits (model, styling, location...) out of the body
+ * so they can sit under the photographer at the end of the story. Takes
+ * the colophon stripPhotographerBlob built, or, in stories without the
+ * legacy block, a run of credit lines after the last photograph. A run is
+ * taken only when every line in it reads as a credit; anything else
+ * stays in the body untouched.
+ */
+export function splitCredits(html: string): { body: string; credits: string } {
+  const dl = html.match(/\s*<dl class="article-credits">[\s\S]*?<\/dl>\s*$/);
+  if (dl) return { body: html.slice(0, dl.index), credits: dl[0].trim() };
+
+  const lastFig = html.lastIndexOf("</figure>");
+  const tailStart = lastFig === -1 ? 0 : lastFig + "</figure>".length;
+  const tail = html.slice(tailStart);
+  // The first paragraph in the tail that starts like a credit.
+  const re = /<p\b[^>]*>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(tail))) {
+    const run = tail.slice(m.index);
+    const lines = run
+      .split(BLOCK_BREAK)
+      .map(creditText)
+      .filter(Boolean);
+    if (!lines.length || !CREDIT_LINE.test(lines[0])) continue;
+    const credits = extractLegacyCredits(run);
+    if (credits.length !== lines.length) return { body: html, credits: "" };
+    const before = html
+      .slice(0, tailStart + m.index)
+      .replace(/(?:\s|&nbsp;|<p[^>]*>\s*(?:&nbsp;|\s)*<\/p>)+$/i, "");
+    return { body: before, credits: creditsToDefinitionList(credits) };
+  }
+  return { body: html, credits: "" };
 }

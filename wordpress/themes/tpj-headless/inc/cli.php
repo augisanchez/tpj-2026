@@ -2574,6 +2574,10 @@ class TPJ_CLI {
 	 *  - Their postmeta and term_relationships.
 	 *  - Revisions only if --include-revisions is passed.
 	 *
+	 * Re-runs are safe: each imported story records its source ID in
+	 * `_tpj_source_id`, and stories already present under another local
+	 * ID (same source ID, or same type + slug) are skipped.
+	 *
 	 * ID rewrite rules:
 	 *  - If an incoming ID does NOT exist locally, keep it as-is.
 	 *  - If the incoming ID collides with a local row (typically a
@@ -2603,6 +2607,14 @@ class TPJ_CLI {
 	 * : Also import wp_posts rows with post_type=revision. Off by default —
 	 * revisions inflate the import without changing the rendered article.
 	 *
+	 * [--statuses=<list>]
+	 * : Comma-separated source statuses to import. Default: publish.
+	 * Use publish,draft to bring unpublished work across too.
+	 *
+	 * [--only=<ids>]
+	 * : Comma-separated source IDs. Limits the import to these stories, so
+	 * nothing else (e.g. a local row whose status differs) is touched.
+	 *
 	 * @when after_wp_load
 	 */
 	public function import_delta( $args, $assoc_args ) {
@@ -2611,6 +2623,10 @@ class TPJ_CLI {
 		$from_db           = $assoc_args['from-db'] ?? 'wp_tpj_compare';
 		$apply             = isset( $assoc_args['apply'] );
 		$include_revisions = isset( $assoc_args['include-revisions'] );
+		$statuses          = array_filter( array_map( 'trim', explode( ',', $assoc_args['statuses'] ?? 'publish' ) ) );
+		$status_sql        = "'" . implode( "','", array_map( 'esc_sql', $statuses ) ) . "'";
+		$only_ids          = array_filter( array_map( 'intval', explode( ',', $assoc_args['only'] ?? '' ) ) );
+		$only_sql          = $only_ids ? ' AND n.ID IN (' . implode( ',', $only_ids ) . ')' : '';
 
 		$exists = $wpdb->get_var( $wpdb->prepare( 'SHOW DATABASES LIKE %s', $from_db ) );
 		if ( ! $exists ) {
@@ -2632,8 +2648,13 @@ class TPJ_CLI {
 			FROM $side_posts n
 			LEFT JOIN {$wpdb->posts} c ON c.ID = n.ID AND c.post_type = n.post_type
 			WHERE n.post_type IN ('essay','interview','feature')
-			  AND n.post_status = 'publish'
+			  AND n.post_status IN ($status_sql)
 			  AND (c.ID IS NULL OR c.post_status != n.post_status)
+			  $only_sql
+			  AND NOT EXISTS ( SELECT 1 FROM {$wpdb->postmeta} sm
+			                   WHERE sm.meta_key = '_tpj_source_id' AND sm.meta_value = n.ID )
+			  AND NOT ( n.post_name <> '' AND EXISTS ( SELECT 1 FROM {$wpdb->posts} s
+			            WHERE s.post_type = n.post_type AND s.post_name = n.post_name AND s.ID <> n.ID ) )
 		" );
 		if ( empty( $diffs ) ) {
 			WP_CLI::success( 'No new essays/interviews/features to import.' );
@@ -2846,6 +2867,15 @@ class TPJ_CLI {
 				}
 				$new_id = $rewrite_map[ $old_id ] ?? $old_id;
 				$full['ID'] = $new_id;
+				// Keep in-text image references pointing at the renumbered
+				// attachments (classic editor: class="wp-image-N"; blocks: "id":N).
+				if ( $rewrite_map && $full['post_type'] !== 'attachment' ) {
+					$full['post_content'] = preg_replace_callback(
+						'/(wp-image-|"id":)(\d+)/',
+						fn( $m ) => $m[1] . ( $rewrite_map[ (int) $m[2] ] ?? $m[2] ),
+						$full['post_content']
+					);
+				}
 				if ( isset( $rewrite_map[ (int) $full['post_parent'] ] ) ) {
 					$full['post_parent'] = $rewrite_map[ (int) $full['post_parent'] ];
 				}
@@ -2872,6 +2902,10 @@ class TPJ_CLI {
 					$wpdb->delete( $wpdb->postmeta, [ 'post_id' => $new_id ] );
 				}
 
+				if ( in_array( $old_id, $new_essay_ids, true ) ) {
+					$wpdb->delete( $wpdb->postmeta, [ 'post_id' => $new_id, 'meta_key' => '_tpj_source_id' ] );
+					$wpdb->insert( $wpdb->postmeta, [ 'post_id' => $new_id, 'meta_key' => '_tpj_source_id', 'meta_value' => (string) $old_id ] );
+				}
 				$rows = $wpdb->get_results( $wpdb->prepare(
 					"SELECT meta_key, meta_value FROM `$from_db`.wp_postmeta WHERE post_id = %d",
 					$old_id
@@ -2915,60 +2949,46 @@ class TPJ_CLI {
 				if ( isset( $tt_id_map[ $src_tt ] ) ) {
 					continue;
 				}
-				// Does the SAME term_taxonomy_id already exist locally
-				// pointing at the SAME term + taxonomy? If so, reuse.
+				// Match by slug + taxonomy. Numeric term IDs diverged between
+				// the old site and this CMS (old tag 408 "ukraine" is a theme
+				// here), so never reuse an ID just because it exists locally.
+				$src_term = $wpdb->get_row( $wpdb->prepare(
+					"SELECT * FROM `$from_db`.wp_terms WHERE term_id = %d",
+					(int) $r->term_id
+				), ARRAY_A );
+				if ( ! $src_term ) {
+					throw new \RuntimeException( "Source wp_terms row missing for term_id {$r->term_id}" );
+				}
 				$local_tt = $wpdb->get_var( $wpdb->prepare(
-					"SELECT term_taxonomy_id FROM {$wpdb->term_taxonomy}
-					 WHERE term_taxonomy_id = %d AND term_id = %d AND taxonomy = %s",
-					$src_tt, (int) $r->term_id, $r->taxonomy
+					"SELECT tt.term_taxonomy_id FROM {$wpdb->term_taxonomy} tt
+					 JOIN {$wpdb->terms} t ON t.term_id = tt.term_id
+					 WHERE t.slug = %s AND tt.taxonomy = %s",
+					$src_term['slug'], $r->taxonomy
 				) );
 				if ( $local_tt ) {
 					$tt_id_map[ $src_tt ] = (int) $local_tt;
 					continue;
 				}
-				// Same term + taxonomy combo under a different tt_id locally?
-				$local_tt2 = $wpdb->get_var( $wpdb->prepare(
-					"SELECT term_taxonomy_id FROM {$wpdb->term_taxonomy}
-					 WHERE term_id = %d AND taxonomy = %s",
-					(int) $r->term_id, $r->taxonomy
-				) );
-				if ( $local_tt2 ) {
-					$tt_id_map[ $src_tt ] = (int) $local_tt2;
-					continue;
+				// Create the term under a fresh local ID.
+				$ok = $wpdb->insert( $wpdb->terms, [
+					'name'       => $src_term['name'],
+					'slug'       => $src_term['slug'],
+					'term_group' => (int) $src_term['term_group'],
+				] );
+				if ( $ok === false ) {
+					throw new \RuntimeException( "INSERT wp_terms failed for {$src_term['slug']}: {$wpdb->last_error}" );
 				}
-
-				// Need to create. First ensure wp_terms row exists.
-				$term_id = (int) $r->term_id;
-				$has_term = $wpdb->get_var( $wpdb->prepare(
-					"SELECT term_id FROM {$wpdb->terms} WHERE term_id = %d",
-					$term_id
-				) );
-				if ( ! $has_term ) {
-					$src_term = $wpdb->get_row( $wpdb->prepare(
-						"SELECT * FROM `$from_db`.wp_terms WHERE term_id = %d",
-						$term_id
-					), ARRAY_A );
-					if ( ! $src_term ) {
-						throw new \RuntimeException( "Source wp_terms row missing for term_id $term_id" );
-					}
-					$ok = $wpdb->insert( $wpdb->terms, $src_term );
-					if ( $ok === false ) {
-						throw new \RuntimeException( "INSERT wp_terms failed for term_id $term_id: {$wpdb->last_error}" );
-					}
-					$terms_added[] = $term_id;
-				}
-
-				// Insert term_taxonomy. Let MySQL auto-allocate term_taxonomy_id
-				// because the source ID may collide locally.
+				$term_id       = (int) $wpdb->insert_id;
+				$terms_added[] = $term_id;
 				$ok = $wpdb->insert( $wpdb->term_taxonomy, [
 					'term_id'     => $term_id,
 					'taxonomy'    => $r->taxonomy,
 					'description' => (string) $r->description,
-					'parent'      => (int) $r->parent,
+					'parent'      => 0,
 					'count'       => 0,
 				] );
 				if ( $ok === false ) {
-					throw new \RuntimeException( "INSERT wp_term_taxonomy failed for term_id $term_id taxonomy {$r->taxonomy}: {$wpdb->last_error}" );
+					throw new \RuntimeException( "INSERT wp_term_taxonomy failed for {$src_term['slug']} {$r->taxonomy}: {$wpdb->last_error}" );
 				}
 				$tt_id_map[ $src_tt ] = (int) $wpdb->insert_id;
 			}
@@ -3633,7 +3653,82 @@ class TPJ_CLI {
 		WP_CLI::log( sprintf( '%s: %d', $dry_run ? 'Would copy' : 'Copied  ', $stats['copied'] ) );
 		WP_CLI::log( sprintf( 'Skipped (new key set):    %d', $stats['skipped_present'] ) );
 		WP_CLI::log( sprintf( 'Skipped (no legacy value): %d', $stats['skipped_empty'] ) );
+
+		// Interviews: v1 stored the interviewer inside a free-text credit
+		// line in the ACF `interviewer` field, e.g.
+		//   "Interview by Lou Noble, Portraits of X by Y"
+		//   "Interview and Portraits of X by Lou Noble"
+		//   "Interview by: Lou Noble"
+		// Extract just the interviewer name into tpj_byline_author.
+		$interview_ids = ( new WP_Query( [
+			'post_type'      => 'interview',
+			'post_status'    => 'any',
+			'posts_per_page' => -1,
+			'fields'         => 'ids',
+		] ) )->posts;
+
+		$istats    = [ 'copied' => 0, 'skipped_present' => 0, 'skipped_empty' => 0, 'unparsed' => 0 ];
+		$unparsed  = [];
+		foreach ( $interview_ids as $id ) {
+			$raw = trim( wp_strip_all_tags( (string) get_post_meta( $id, 'interviewer', true ) ) );
+			if ( $raw === '' ) {
+				$istats['skipped_empty']++;
+				continue;
+			}
+			if ( trim( (string) get_post_meta( $id, 'tpj_byline_author', true ) ) !== '' ) {
+				$istats['skipped_present']++;
+				continue;
+			}
+			$name = self::parse_v1_interviewer( $raw );
+			if ( $name === '' ) {
+				$istats['unparsed']++;
+				$unparsed[] = sprintf( '#%d "%s"', $id, $raw );
+				continue;
+			}
+			if ( $dry_run ) {
+				WP_CLI::log( sprintf( '  #%-6d %-55s → %s', $id, mb_substr( $raw, 0, 55 ), $name ) );
+			} else {
+				update_post_meta( $id, 'tpj_byline_author', $name );
+			}
+			$istats['copied']++;
+		}
+
+		WP_CLI::log( sprintf( 'Interviews scanned:       %d', count( $interview_ids ) ) );
+		WP_CLI::log( sprintf( '%s: %d', $dry_run ? 'Would set interviewer' : 'Set interviewer', $istats['copied'] ) );
+		WP_CLI::log( sprintf( 'Skipped (new key set):    %d', $istats['skipped_present'] ) );
+		WP_CLI::log( sprintf( 'Skipped (no v1 value):    %d', $istats['skipped_empty'] ) );
+		WP_CLI::log( sprintf( 'Could not parse:          %d', $istats['unparsed'] ) );
+		foreach ( $unparsed as $line ) {
+			WP_CLI::log( '  ' . $line );
+		}
 		WP_CLI::success( $dry_run ? 'Dry run complete.' : 'Done.' );
+	}
+
+	/**
+	 * Pull the interviewer's name out of a v1 interview credit line.
+	 * Returns '' when the line doesn't match a known shape.
+	 */
+	private static function parse_v1_interviewer( string $raw ): string {
+		$raw = preg_replace( '/\s+/', ' ', $raw );
+		$name = '';
+		// "Interview and Portraits of X by NAME" / "Interview & Portraits by NAME"
+		if ( preg_match( '/^Interview(?:ed)?\s*(?:and|&)\s*(?:Header\s+)?(?:Self-)?Portraits?\b.*?\bby\s+(.+)$/i', $raw, $m ) ) {
+			$name = $m[1];
+		// "Interview by NAME, Portraits of …" / "Interviewed by: NAME | …"
+		} elseif ( preg_match( '/^Interview(?:ed)?\s+by:?\s*([^,|]+)/i', $raw, $m ) ) {
+			$name = $m[1];
+		}
+		$name = trim( $name, " \t,.|" );
+		// "Asa Featherstone, IV" → "Asa Featherstone IV"
+		$name = preg_replace( '/,\s*(IV|III|II|Jr\.?|Sr\.?)$/', ' $1', $name );
+		if ( $name === '' ) {
+			return '';
+		}
+		// "INTERVIEW BY LOU NOBLE" → "Lou Noble"
+		if ( $name === mb_strtoupper( $name ) ) {
+			$name = mb_convert_case( mb_strtolower( $name ), MB_CASE_TITLE );
+		}
+		return $name;
 	}
 
 	/**

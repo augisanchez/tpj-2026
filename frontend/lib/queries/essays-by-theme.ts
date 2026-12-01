@@ -33,6 +33,7 @@ const EssaysByThemeQuery = gql`
         node {
           sourceUrl
           altText
+          mediaDetails { width height }
           mediaDetails {
             width
             height

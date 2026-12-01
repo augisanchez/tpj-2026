@@ -1,17 +1,30 @@
 "use client";
 
-import Link from "next/link";
-import { motion } from "motion/react";
+import Link from "./SmartLink";
 import { PhotographerAvatar } from "./PhotographerAvatar";
-import { cardSpring, imageScaleVariants } from "@/lib/card-motion";
+import type { RoleCounts } from "@/lib/queries/photographers-index";
 import styles from "./PhotographerListCard.module.css";
+import { countOf, countStories } from "@/lib/content-types";
 
-const MotionLink = motion.create(Link);
+/** "3 photo essays · 1 interview · 2 interviews conducted · 1 feature written". */
+function roleLine(c: RoleCounts): string {
+  return [
+    c.essays && countOf(c.essays, "essay"),
+    c.features && countOf(c.features, "feature"),
+    c.interviews && countOf(c.interviews, "interview"),
+    c.conducted && `${countOf(c.conducted, "interview")} conducted`,
+    c.written && `${countOf(c.written, "feature")} written`,
+  ].filter(Boolean).join("  ·  ");
+}
 
 type Props = {
   name: string;
   slug: string;
   articleCount: number;
+  /** Per-role counts; when present the count line names each role. */
+  counts?: RoleCounts;
+  /** Pieces they appear in that someone else shot (model, subject). */
+  appearsInCount?: number;
   bio?: string | null;
   portrait?: { src: string; alt: string } | null;
   /**
@@ -38,6 +51,8 @@ export function PhotographerListCard({
   name,
   slug,
   articleCount,
+  counts,
+  appearsInCount = 0,
   bio,
   portrait,
   centered = false,
@@ -45,34 +60,31 @@ export function PhotographerListCard({
 }: Props) {
   const className = `${styles.card}${centered ? " " + styles.centered : ""}`;
   return (
-    <MotionLink
-      href={`/photographer/${slug}`}
+    <Link data-pz
+      href={`/artist/${slug}`}
       className={className}
-      initial="rest"
-      animate="rest"
-      whileHover="hover"
     >
-      <motion.div
-        className={styles.portraitWrapper}
-        variants={imageScaleVariants}
-        transition={cardSpring}
-      >
+      {/* The circle stays put; the photo inside drifts with the pointer
+          (pz-media) and the circle takes the green hover ring, the same
+          pattern as every article card. */}
+      <div className={styles.portraitWrapper}>
         <PhotographerAvatar
           name={name}
           portrait={portrait ?? undefined}
-          className={styles.portrait}
+          className={`${styles.portrait} pz-media`}
         />
-      </motion.div>
+      </div>
       <h3 className={styles.cardName}>{name}</h3>
       {!compact && bio && <p className={styles.cardBio}>{bio}</p>}
-      {articleCount > 0 && (
+      {(counts ? roleLine(counts) : articleCount > 0) && (
         <p className={styles.cardCount}>
-          {articleCount} {articleCount === 1 ? "article" : "articles"}
+          {counts ? roleLine(counts) : countStories(articleCount)}
+          {appearsInCount > 0 && `  ·  appears in ${appearsInCount}`}
           <span className={styles.cardCountArrow} aria-hidden="true">
             →
           </span>
         </p>
       )}
-    </MotionLink>
+    </Link>
   );
 }

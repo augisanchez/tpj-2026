@@ -1,54 +1,23 @@
 .intro {
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: 96px 32px 48px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  align-items: flex-start;
-}
-
-.eyebrow {
-  font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin: 0;
-}
-
-.title {
-  font-family: var(--font-display), Impact, sans-serif;
-  font-weight: 700;
-  font-size: clamp(48px, 7vw, 96px);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: var(--text);
-  margin: 0;
-}
-
-.lede {
-  font-family: var(--font-serif), Georgia, serif;
-  font-weight: 400;
-  font-size: var(--text-intro);
-  line-height: 1.55;
-  color: var(--text);
-  max-width: 880px;
-  margin: 0;
+  padding-inline: var(--gutter);
 }
 
 /* Grid of theme cards — Spotify-playlist treatment with a 2×2
    composite thumbnail per theme. 3 columns at desktop, 2 at tablet,
    1 at mobile. */
 .grid {
-  max-width: var(--content-max);
   margin: 0 auto;
-  padding: 24px 32px 120px;
+  padding: 0 var(--gutter) 120px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   column-gap: 32px;
   row-gap: 112px;
+}
+
+@media (min-width: 1920px) {
+  .grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 .card {
@@ -87,18 +56,17 @@
   font-family: var(--font-display), Impact, sans-serif;
   font-weight: 700;
   font-size: clamp(24px, 1rem + 1.2vw, 36px);
-  line-height: 1.05;
+  line-height: var(--leading-title);
   letter-spacing: -0.01em;
   color: var(--text);
   margin: 0;
 }
 
 .cardPrompt {
-  font-family: var(--font-serif), Georgia, serif;
-  font-style: italic;
+  font-family: var(--font-ui), system-ui, -apple-system, sans-serif;
   font-weight: 400;
-  font-size: 15px;
-  line-height: 1.45;
+  font-size: var(--text-caption);
+  line-height: 1.5;
   color: var(--muted);
   margin: 0;
 }
@@ -112,11 +80,11 @@
 
 @media (max-width: 640px) {
   .intro {
-    padding: 64px 16px 24px;
+    padding-inline: var(--gutter);
   }
   .grid {
     grid-template-columns: 1fr;
-    padding: 16px 16px 64px;
+    padding: 0 var(--gutter) 64px;
     row-gap: 64px;
   }
 }

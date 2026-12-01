@@ -1,7 +1,5 @@
 .banner {
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: 96px 32px 64px;
+  padding: 96px var(--gutter) 64px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -21,19 +19,18 @@
 .name {
   font-family: var(--font-display), Impact, sans-serif;
   font-weight: 700;
-  font-size: clamp(56px, 9vw, 144px);
-  line-height: 0.95;
+  font-size: clamp(56px, 2.5rem + 4.5vw, 280px); /* caps ~4978 */
+  line-height: var(--leading-display-xl);
   letter-spacing: -0.02em;
   color: var(--text);
   margin: 0;
 }
 
 .prompt {
-  font-family: var(--font-serif), Georgia, serif;
-  font-style: italic;
+  font-family: var(--font-ui), system-ui, -apple-system, sans-serif;
   font-weight: 400;
   font-size: var(--text-intro);
-  line-height: 1.45;
+  line-height: var(--leading-intro);
   color: var(--muted);
   max-width: 880px;
   margin: 0;
@@ -50,13 +47,18 @@
 }
 
 .grid {
-  max-width: var(--content-max);
   margin: 0 auto;
-  padding: 0 32px 120px;
+  padding: 0 var(--gutter) 120px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   column-gap: 24px;
   row-gap: 64px;
+}
+
+@media (min-width: 1920px) {
+  .grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 @media (max-width: 1024px) {
@@ -67,11 +69,11 @@
 
 @media (max-width: 640px) {
   .banner {
-    padding: 64px 16px 32px;
+    padding: 64px var(--gutter) 32px;
   }
   .grid {
     grid-template-columns: 1fr;
-    padding: 0 16px 64px;
+    padding: 0 var(--gutter) 64px;
     row-gap: 48px;
   }
 }

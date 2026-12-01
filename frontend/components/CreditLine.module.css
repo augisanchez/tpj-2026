@@ -1,0 +1,17 @@
+.part {
+  white-space: nowrap;
+}
+
+.sep {
+  white-space: pre;
+}
+
+@media (max-width: 640px) {
+  .part {
+    display: block;
+    white-space: normal;
+  }
+  .sep {
+    display: none;
+  }
+}

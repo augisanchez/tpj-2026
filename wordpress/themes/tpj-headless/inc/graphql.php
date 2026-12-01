@@ -323,14 +323,15 @@ add_action( 'graphql_register_types', function () {
 		return is_string( $value ) && $value !== '' ? $value : null;
 	};
 
-	// Photographer display name. For multi-author articles this is the
-	// joined credit string ("Annika White & Carl Knight"); single-author
-	// articles get the lone name. Listings that don't render multiple
-	// photographer cards can keep using this field.
+	// Photographer display name. Returns a prose-formatted credit using
+	// Oxford comma + "and" so listings ("Photographs by A and B" /
+	// "A, B, and C") match the article-detail byline. Stored credit
+	// strings keep the ampersand form via tpj_join_photographer_names
+	// in CLI commands; this resolver is display-only.
 	$photographer_name_resolver = function ( $post ) {
 		$id = is_object( $post ) ? ( $post->ID ?? 0 ) : 0;
 		$names = tpj_resolve_photographer_names( $id );
-		return empty( $names ) ? null : tpj_join_photographer_names( $names );
+		return empty( $names ) ? null : tpj_format_photographer_names_display( $names );
 	};
 
 	// Photographer credit names as an ordered list. Empty array when no
@@ -416,23 +417,43 @@ add_action( 'graphql_register_types', function () {
 			'description' => 'Byline credit for the prose author. Interviewer on Interview, Writer on Feature. Empty on Essay (photo-led). Reads `tpj_byline_author` with `tpj_feature_writer` legacy fallback.',
 			'resolve'     => $author_resolver,
 		] );
+		register_graphql_field( $type, 'portraitCredit', [
+			'type'        => 'String',
+			'description' => 'Portrait credit line (tpj_portrait_credit), e.g. "Portraits of Olivia Bee by Joe Haeberle". Used on interviews.',
+			'resolve'     => function ( $post ) {
+				$id = is_object( $post ) ? ( $post->ID ?? $post->databaseId ?? 0 ) : 0;
+				$v  = $id ? trim( (string) get_post_meta( $id, 'tpj_portrait_credit', true ) ) : '';
+				return $v === '' ? null : $v;
+			},
+		] );
+		register_graphql_field( $type, 'summary', [
+			'type'        => 'String',
+			'description' => 'Hand-written one-sentence summary from the editor\'s Excerpt box (post_excerpt). Null when empty; unlike `excerpt`, never auto-generated from the body. Used for search and share descriptions.',
+			'resolve'     => function ( $post ) {
+				$id = is_object( $post ) ? ( $post->ID ?? $post->databaseId ?? 0 ) : 0;
+				$v  = $id ? trim( wp_strip_all_tags( (string) get_post_field( 'post_excerpt', $id ) ) ) : '';
+				return $v === '' ? null : $v;
+			},
+		] );
+		if ( 'Essay' !== $type ) {
+			register_graphql_field( $type, 'editorialNote', [
+				'type'        => 'String',
+				'description' => 'Editing note shown under the intro (tpj_editorial_note). Interviews default to the standard line; null when an editor cleared it.',
+				'resolve'     => function ( $post ) {
+					$id = is_object( $post ) ? ( $post->ID ?? $post->databaseId ?? 0 ) : 0;
+					$v  = $id ? trim( (string) get_post_meta( $id, 'tpj_editorial_note', true ) ) : '';
+					return $v === '' ? null : $v;
+				},
+			] );
+		}
 		register_graphql_field( $type, 'heroImage', [
 			'type'        => 'MediaItem',
 			'description' => 'Image shown at the top of the article. Falls back through `_tpj_hero_image_id` → v1 `header_image` → `_thumbnail_id` (WP featured). Use this on detail pages instead of `featuredImage` so v1 archive renders the correct hero crop.',
 			'resolve'     => $hero_image_resolver,
 		] );
-		register_graphql_field( $type, 'staffPick', [
-			'type'        => 'Boolean',
-			'description' => 'Editorial flag set by the team to highlight a piece on the homepage hero carousel and weight it in Dive Deeper selection.',
-			'resolve'     => function ( $post ) {
-				$id = is_object( $post ) ? ( $post->ID ?? 0 ) : 0;
-				if ( $id === 0 ) return false;
-				return (bool) get_post_meta( $id, 'tpj_staff_pick', true );
-			},
-		] );
 		register_graphql_field( $type, 'photographerName', [
 			'type'        => 'String',
-			'description' => 'Display name credit. Joined ("X & Y") for multi-author articles; single name otherwise. Use photographerNames for an ordered list.',
+			'description' => 'Display name credit, prose-formatted: "A", "A and B", or "A, B, and C" (Oxford comma). Use photographerNames for an ordered list.',
 			'resolve'     => $photographer_name_resolver,
 		] );
 		register_graphql_field( $type, 'photographerNames', [
@@ -523,44 +544,183 @@ add_action( 'graphql_register_types', function () {
 		},
 	] );
 
-	// Staff-picked articles across essay/interview/feature, in
-	// random order per ISR cache. Powers the homepage hero
-	// carousel's "Staff Pick" slide and Dive Deeper's weighted
-	// featured-essay slots. The `ContentNode` return type is
-	// WPGraphQL's polymorphic interface implemented by every CPT,
-	// so the frontend uses inline fragments to read post-type-
-	// specific fields.
-	register_graphql_field( 'RootQuery', 'staffPicks', [
-		'type'        => [ 'list_of' => 'ContentNode' ],
-		'description' => 'Articles flagged as staff picks (`tpj_staff_pick` meta), random order. Returns an empty list when nothing is flagged.',
-		'args'        => [
-			'first' => [
-				'type'        => 'Int',
-				'description' => 'Maximum number to return. Defaults to 6.',
-			],
+	// Archive totals for the homepage mosaic: published counts per
+	// article type plus published photographer profiles.
+	register_graphql_object_type( 'TpjCounts', [
+		'fields' => [
+			'essays'        => [ 'type' => 'Int' ],
+			'interviews'    => [ 'type' => 'Int' ],
+			'features'      => [ 'type' => 'Int' ],
+			'photographers' => [ 'type' => 'Int' ],
 		],
-		'resolve'     => function ( $root, $args ) {
-			$first = isset( $args['first'] ) ? max( 1, min( 50, (int) $args['first'] ) ) : 6;
-			$ids = get_posts( [
-				'post_type'      => [ 'essay', 'interview', 'feature' ],
-				'post_status'    => 'publish',
-				'posts_per_page' => $first,
-				'orderby'        => 'rand',
-				'fields'         => 'ids',
-				'meta_query'     => [ [
-					'key'     => 'tpj_staff_pick',
-					'value'   => '1',
-					'compare' => '=',
-				] ],
-			] );
-			$out = [];
-			foreach ( $ids as $id ) {
-				$post = get_post( $id );
-				if ( $post ) {
-					$out[] = new \WPGraphQL\Model\Post( $post );
-				}
+	] );
+	register_graphql_field( 'RootQuery', 'tpjCounts', [
+		'type'        => 'TpjCounts',
+		'description' => 'Published totals per article type and photographer profiles.',
+		'resolve'     => function () {
+			$n = fn( $type ) => (int) ( wp_count_posts( $type )->publish ?? 0 );
+			return [
+				'essays'        => $n( 'essay' ),
+				'interviews'    => $n( 'interview' ),
+				'features'      => $n( 'feature' ),
+				'photographers' => $n( 'photographer' ),
+			];
+		},
+	] );
+
+	// Homepage hero's Featured Photographer, chosen by tpj_feature_tier
+	// (Photographer Details box). Eligible = published, has a portrait,
+	// a bio of 80+ characters and at least one published article.
+	//   - Any "Always feature" photographers: pick among them.
+	//   - Otherwise: shortlist 3 times in 4, everyone else 1 in 4
+	//     (falling back to whichever pool is non-empty).
+	// "Never feature" is excluded. The pick is re-rolled whenever the
+	// homepage is rebuilt (hourly ISR, or on save).
+	register_graphql_field( 'RootQuery', 'featuredPhotographers', [
+		'type'        => [ 'list_of' => 'Photographer' ],
+		'description' => 'The homepage Featured Photographer, picked by feature tier. Returns at most one.',
+		'args'        => [
+			'first' => [ 'type' => 'Int', 'description' => 'Ignored; kept for compatibility. Always returns at most one.' ],
+		],
+		'resolve'     => function () {
+			$pools = tpj_feature_pools();
+			if ( $pools['pinned'] ) {
+				$pool = $pools['pinned'];
+			} elseif ( $pools['shortlist'] && ( ! $pools['normal'] || wp_rand( 1, 4 ) <= 3 ) ) {
+				$pool = $pools['shortlist'];
+			} else {
+				$pool = $pools['normal'];
 			}
-			return $out;
+			if ( ! $pool ) {
+				return [];
+			}
+			$post = get_post( $pool[ array_rand( $pool ) ] );
+			return $post ? [ new \WPGraphQL\Model\Post( $post ) ] : [];
 		},
 	] );
 } );
+
+/*
+ * photographerWork(slug): one photographer's articles, looked up by the
+ * tpj_photographer link (indexed meta) instead of the frontend pulling
+ * the whole archive and filtering it. Interviews they conducted match
+ * on the interviewer byline (tpj_byline_author), split on the same
+ * conjunctions the name resolver uses.
+ */
+add_action( 'graphql_register_types', function () {
+	register_graphql_object_type( 'PhotographerWork', [
+		'description' => 'Articles credited to one photographer, newest first.',
+		'fields'      => [
+			'essays'              => [ 'type' => [ 'list_of' => 'Essay' ] ],
+			'interviews'          => [ 'type' => [ 'list_of' => 'Interview' ] ],
+			'features'            => [ 'type' => [ 'list_of' => 'Feature' ] ],
+			'interviewsConducted' => [ 'type' => [ 'list_of' => 'Interview' ] ],
+			// Pieces someone else shot that this photographer appears in
+			// (model, subject, muse), linked via tpj_subject.
+			'appearsInEssays'     => [ 'type' => [ 'list_of' => 'Essay' ] ],
+			'appearsInInterviews' => [ 'type' => [ 'list_of' => 'Interview' ] ],
+			'appearsInFeatures'   => [ 'type' => [ 'list_of' => 'Feature' ] ],
+		],
+	] );
+
+	register_graphql_field( 'Photographer', 'appearsInCount', [
+		'type'        => 'Int',
+		'description' => 'Published articles this photographer appears in (tpj_subject), shot by someone else.',
+		'resolve'     => function ( $post ) {
+			global $wpdb;
+			$id = is_object( $post ) ? (int) ( $post->ID ?? $post->databaseId ?? 0 ) : 0;
+			if ( ! $id ) {
+				return 0;
+			}
+			return (int) $wpdb->get_var( $wpdb->prepare(
+				"SELECT COUNT(DISTINCT p.ID) FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID = m.post_id
+				 WHERE m.meta_key = 'tpj_subject' AND m.meta_value = %s AND p.post_status = 'publish'
+				   AND p.post_type IN ('essay','interview','feature')",
+				(string) $id
+			) );
+		},
+	] );
+
+	register_graphql_field( 'RootQuery', 'photographerWork', [
+		'type'        => 'PhotographerWork',
+		'description' => 'Articles credited to the photographer with this slug, plus interviews they conducted. Null when no published photographer has the slug.',
+		'args'        => [ 'slug' => [ 'type' => [ 'non_null' => 'String' ] ] ],
+		'resolve'     => function ( $root, $args ) {
+			$slug = sanitize_title( (string) $args['slug'] );
+			$ph   = $slug ? get_page_by_path( $slug, OBJECT, 'photographer' ) : null;
+			if ( ! $ph || 'publish' !== $ph->post_status ) {
+				return null;
+			}
+			$wrap   = fn( $posts ) => array_map( fn( $p ) => new \WPGraphQL\Model\Post( $p ), $posts );
+			$linked = function ( $type, $key = 'tpj_photographer' ) use ( $ph ) {
+				return get_posts( [
+					'post_type'        => $type,
+					'post_status'      => 'publish',
+					'posts_per_page'   => 500,
+					'orderby'          => 'date',
+					'order'            => 'DESC',
+					'meta_query'       => [ [ 'key' => $key, 'value' => (string) $ph->ID ] ],
+					'suppress_filters' => false,
+				] );
+			};
+			$conducted = array_values( array_filter(
+				get_posts( [
+					'post_type'      => 'interview',
+					'post_status'    => 'publish',
+					'posts_per_page' => 500,
+					'orderby'        => 'date',
+					'order'          => 'DESC',
+					'meta_query'     => [ [ 'key' => 'tpj_byline_author', 'value' => '', 'compare' => '!=' ] ],
+				] ),
+				function ( $p ) use ( $slug ) {
+					$names = preg_split( '/\s*(?:&|,|;|\s+and\s+)\s*/i', (string) get_post_meta( $p->ID, 'tpj_byline_author', true ) );
+					foreach ( $names as $n ) {
+						if ( $n !== '' && sanitize_title( $n ) === $slug ) {
+							return true;
+						}
+					}
+					return false;
+				}
+			) );
+			return [
+				'essays'              => $wrap( $linked( 'essay' ) ),
+				'interviews'          => $wrap( $linked( 'interview' ) ),
+				'features'            => $wrap( $linked( 'feature' ) ),
+				'interviewsConducted' => $wrap( $conducted ),
+				'appearsInEssays'     => $wrap( $linked( 'essay', 'tpj_subject' ) ),
+				'appearsInInterviews' => $wrap( $linked( 'interview', 'tpj_subject' ) ),
+				'appearsInFeatures'   => $wrap( $linked( 'feature', 'tpj_subject' ) ),
+			];
+		},
+	] );
+} );
+
+/**
+ * Eligible photographer IDs grouped by homepage feature tier.
+ *
+ * @return array{pinned:int[],shortlist:int[],normal:int[]}
+ */
+function tpj_feature_pools() {
+	global $wpdb;
+	$rows = $wpdb->get_results(
+		"SELECT p.ID, COALESCE(t.meta_value, '') AS tier
+		   FROM {$wpdb->posts} p
+		   LEFT JOIN {$wpdb->postmeta} t ON t.post_id = p.ID AND t.meta_key = 'tpj_feature_tier'
+		  WHERE p.post_type = 'photographer' AND p.post_status = 'publish'
+		    AND CHAR_LENGTH(TRIM(p.post_content)) >= 80
+		    AND EXISTS (SELECT 1 FROM {$wpdb->postmeta} x WHERE x.post_id = p.ID
+		                AND ((x.meta_key = 'tpj_portrait_url' AND x.meta_value <> '') OR x.meta_key = '_thumbnail_id'))
+		    AND EXISTS (SELECT 1 FROM {$wpdb->postmeta} w JOIN {$wpdb->posts} a ON a.ID = w.post_id
+		                WHERE w.meta_key = 'tpj_photographer' AND w.meta_value = p.ID
+		                  AND a.post_status = 'publish' AND a.post_type IN ('essay','interview','feature'))"
+	);
+	$pools = [ 'pinned' => [], 'shortlist' => [], 'normal' => [] ];
+	foreach ( $rows as $r ) {
+		$tier = $r->tier;
+		if ( $tier === 'never' ) {
+			continue;
+		}
+		$pools[ isset( $pools[ $tier ] ) ? $tier : 'normal' ][] = (int) $r->ID;
+	}
+	return $pools;
+}

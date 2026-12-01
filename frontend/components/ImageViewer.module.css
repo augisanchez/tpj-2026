@@ -1,13 +1,19 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(14, 14, 14, 0.96);
+  /* Translucent dark glass: the page stays as soft colour behind the
+     photo, blurred so no detail competes with it. */
+  background: rgba(14, 14, 14, 0.9);
+  -webkit-backdrop-filter: blur(24px) saturate(1.1);
+  backdrop-filter: blur(24px) saturate(1.1);
   z-index: 200;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 64px 80px;
+  /* As large as the screen allows: room for the counter and close
+     button above and the arrows at the sides, nothing more. */
+  padding: 48px 64px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 200ms ease-out;
@@ -19,10 +25,14 @@
 }
 
 .image {
+  /* Shrinks inside the column, so a caption takes height only when
+     there is one. */
+  flex: 0 1 auto;
+  min-height: 0;
   max-width: 100%;
-  max-height: calc(100vh - 200px);
+  max-height: 100%;
   object-fit: contain;
-  border-radius: 4px;
+  border-radius: var(--radius-img);
   user-select: none;
   -webkit-user-drag: none;
   touch-action: none;
@@ -36,8 +46,20 @@
   opacity: 0;
 }
 
+/* Gallery advance: the left half of the photograph goes back, the right
+   half goes on (ImageViewer.tsx sets data-side from the pointer). Ink
+   arrow with a white edge so it reads on any photograph. */
+.image[data-side="prev"] {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M25 16H8m7-7-7 7 7 7' fill='none' stroke='%23fff' stroke-width='5' stroke-linejoin='miter'/%3E%3Cpath d='M25 16H8m7-7-7 7 7 7' fill='none' stroke='%23111' stroke-width='2' stroke-linejoin='miter'/%3E%3C/svg%3E") 8 16, w-resize;
+}
+
+.image[data-side="next"] {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M7 16h17m-7-7 7 7-7 7' fill='none' stroke='%23fff' stroke-width='5' stroke-linejoin='miter'/%3E%3Cpath d='M7 16h17m-7-7 7 7-7 7' fill='none' stroke='%23111' stroke-width='2' stroke-linejoin='miter'/%3E%3C/svg%3E") 24 16, e-resize;
+}
+
 .caption {
-  margin-top: 24px;
+  flex: none;
+  margin: 16px 0 -16px;
   max-width: 720px;
   text-align: center;
   font-family: var(--font-ui), system-ui, sans-serif;
@@ -47,22 +69,27 @@
   color: var(--hero-muted);
 }
 
+/* "04 / 13": the essay page's frame counter, in the same place
+   (PlateCounter.module.css: bottom left, 24px in, 20px up), on the dark
+   ground. */
 .counter {
   position: absolute;
-  top: 24px;
-  left: 24px;
+  bottom: 20px;
+  left: max(24px, calc((100% - var(--grid-max)) / 2 + 24px));
+  margin: 0;
   font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
   color: var(--hero-muted);
 }
 
 .close {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 2px;
+  right: 8px;
   width: 44px;
   height: 44px;
   display: inline-flex;
@@ -72,7 +99,7 @@
   border: 0;
   cursor: pointer;
   color: #fff;
-  border-radius: 50%;
+  border-radius: var(--radius);
   transition: background-color 150ms ease-out;
 }
 
@@ -93,7 +120,7 @@
   border: 0;
   cursor: pointer;
   color: #fff;
-  border-radius: 50%;
+  border-radius: var(--radius);
   transition: background-color 150ms ease-out, opacity 150ms ease-out;
 }
 
@@ -107,19 +134,20 @@
 }
 
 .navPrev {
-  left: 16px;
+  left: 8px;
 }
 
 .navNext {
-  right: 16px;
+  right: 8px;
 }
 
 @media (max-width: 640px) {
+  /* Phones: the photo runs edge to edge; the arrows sit over it. */
   .overlay {
-    padding: 48px 8px;
+    padding: 48px 0;
   }
   .image {
-    max-height: calc(100vh - 160px);
+    border-radius: 0;
   }
   .nav {
     width: 44px;
@@ -138,4 +166,11 @@
   .image {
     transition: none;
   }
+}
+
+/* Arrows can sit over a photo (phones): white with a difference blend,
+   like the TPJ watermark and the page's photo counter, so they invert
+   what's behind them and read on any photo. */
+.nav {
+  mix-blend-mode: difference;
 }

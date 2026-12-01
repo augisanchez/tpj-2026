@@ -1,14 +1,21 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
-import { motion } from "motion/react";
+import Link from "./SmartLink";
 import { ContentTypeChip, type ContentTypeChipSize } from "./ContentTypeChip";
 import { ThemeThumbnail } from "./ThemeThumbnail";
-import { cardSpring, imageScaleVariants } from "@/lib/card-motion";
+import { capWidths, cdnImageUrl, cdnSrcSet, capDensity } from "@/lib/cdn";
 import styles from "./ArticleCard.module.css";
+import { creditFor } from "@/lib/credit";
 
-const MotionLink = motion.create(Link);
+// Rendered card widths per layout, so the browser picks the right srcset size.
+const CARD_SIZES: Record<string, string> = {
+  "1up": "(min-width: 768px) 90vw, 100vw",
+  "2up": "(min-width: 768px) 45vw, 100vw",
+  "3up": "(min-width: 768px) 30vw, 100vw",
+  "4up": "(min-width: 1024px) 23vw, (min-width: 768px) 45vw, 100vw",
+  "5up": "(min-width: 1024px) 18vw, (min-width: 768px) 45vw, 100vw",
+  "6up": "(min-width: 1024px) 15vw, (min-width: 768px) 30vw, 50vw",
+};
 
 export type ArticleCardVariant =
   | "1up"
@@ -23,13 +30,18 @@ type Article = {
   date: string;
   href: string;
   contentTypeLabel: string;
+  /** Photographer credit, set as the grey second line of the headline.
+   *  Omitted when the card's data source doesn't carry one. */
+  photographer?: string | null;
   description?: string;
-  featuredImage?: { src: string; alt: string };
+  featuredImage?: { src: string; alt: string; width?: number; height?: number };
 };
 
 type Props = {
   article: Article;
   variant?: ArticleCardVariant;
+  /** Overrides the variant's image `sizes` when the grid differs. */
+  sizes?: string;
   showDate?: boolean;
   /**
    * Composite thumbnail mode: when provided, render a 2×2
@@ -58,13 +70,12 @@ const CHIP_SIZE_BY_VARIANT: Record<ArticleCardVariant, ContentTypeChipSize> = {
 export function ArticleCard({
   article,
   variant = "4up",
+  sizes,
   showDate = true,
   compositeImages,
   badgeCount,
 }: Props) {
-  const [imageLoaded, setImageLoaded] = useState(false);
   const hasComposite = Boolean(compositeImages && compositeImages.length > 0);
-  const hasImage = Boolean(article.featuredImage);
   const titleClass = `${styles.title} ${styles[`title${variant}` as const]}`;
   const formattedDate = new Date(article.date).toLocaleDateString(undefined, {
     year: "numeric",
@@ -72,48 +83,36 @@ export function ArticleCard({
     day: "numeric",
   });
 
-  const wrapperClass = `${styles.imageWrapper}${
-    hasImage && !imageLoaded && !hasComposite
-      ? " " + styles.imageWrapperLoading
-      : ""
-  }`;
+  const wrapperClass = styles.imageWrapper;
+  const credit = creditFor(article.title, article.photographer);
 
   return (
-    <MotionLink
-      href={article.href}
-      className={styles.card}
-      initial="rest"
-      animate="rest"
-      whileHover="hover"
-    >
+    <Link href={article.href} className={styles.card}>
       <div className={styles.imageBlock}>
-        <div className={wrapperClass}>
+        <div className={wrapperClass} data-pz>
           {hasComposite ? (
-            <motion.div
-              className={styles.motionImageScale}
-              variants={imageScaleVariants}
-              transition={cardSpring}
-            >
+            <div className={`${styles.motionImageScale} pz-media`}>
               <ThemeThumbnail images={compositeImages!} fillParent />
-            </motion.div>
+            </div>
           ) : (
             article.featuredImage && (
-              <motion.img
-                className={`${styles.image}${imageLoaded ? " " + styles.imageLoaded : ""}`}
-                src={article.featuredImage.src}
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                className={`${styles.image} pz-media`}
+                data-fade=""
+                src={cdnImageUrl(article.featuredImage.src, { width: Math.min(1024, article.featuredImage.width ?? 1024) }) ?? article.featuredImage.src}
+                srcSet={cdnSrcSet(article.featuredImage.src, capWidths([480, 768, 1024, 1440, 1920, 2560], article.featuredImage.width)) ?? undefined}
+                sizes={capDensity(sizes ?? CARD_SIZES[variant])}
                 alt={article.featuredImage.alt}
                 loading="lazy"
-                onLoad={() => setImageLoaded(true)}
-                onError={() => setImageLoaded(true)}
-                variants={imageScaleVariants}
-                transition={cardSpring}
+                decoding="async"
               />
             )
           )}
           {typeof badgeCount === "number" && badgeCount > 0 && (
             <span
               className={styles.imageBadge}
-              aria-label={`${badgeCount} articles in this collection`}
+              aria-label={`${badgeCount} stories in this collection`}
             >
               {badgeCount}
             </span>
@@ -125,7 +124,15 @@ export function ArticleCard({
           label={article.contentTypeLabel}
           size={CHIP_SIZE_BY_VARIANT[variant]}
         />
-        <h3 className={titleClass}>{article.title}</h3>
+        <h3 className={titleClass}>
+          <span className={styles.titleText}>{article.title}</span>
+          {credit && (
+            <span className={styles.titleCredit}>
+              <span className={styles.srOnly}>Photographed by </span>
+              {credit}
+            </span>
+          )}
+        </h3>
         {article.description && (
           <p className={styles.description}>{article.description}</p>
         )}
@@ -135,6 +142,6 @@ export function ArticleCard({
           </time>
         )}
       </div>
-    </MotionLink>
+    </Link>
   );
 }

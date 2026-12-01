@@ -1,14 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  AnimatePresence,
-  animate,
-  motion,
-  useMotionValue,
-} from "motion/react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { animate, useMotionValue } from "motion/react";
 import { ArticleCard } from "./ArticleCard";
-import { EmptyState } from "./EmptyState";
 import {
   ExploreFilters,
   type ExploreType,
@@ -16,14 +11,22 @@ import {
   type ExploreSort,
 } from "./ExploreFilters";
 import { ExploreFiltersSheet } from "./ExploreFiltersSheet";
-import type { ExploreItem } from "@/lib/queries/explore";
+import { ViewToggle, type View as ExploreView } from "./ViewToggle";
+import { StoryIndexList, type IndexPerson, type IndexRow } from "./StoryIndexList";
+import { cdnImageUrl } from "@/lib/cdn";
+import type { ExploreItem, ExploreStory } from "@/lib/queries/explore";
+import f from "./FilterBar.module.css";
 import styles from "./ExploreGrid.module.css";
+import { TYPE_LABELS } from "@/lib/content-types";
 
-const LABEL_BY_TYPE: Record<ExploreItem["contentType"], string> = {
-  essay: "Photo Essay",
-  interview: "Interview",
-  feature: "Feature",
-};
+const LABEL_BY_TYPE: Record<ExploreItem["contentType"], string> = TYPE_LABELS;
+
+const ROW_TYPE: Record<ExploreItem["contentType"], string> = TYPE_LABELS;
+
+const LIST_ID = "explore-list";
+
+/** Portrait URL ("" for none) and work count, keyed by profile slug. */
+export type ExplorePeople = Record<string, [string, number]>;
 
 const INITIAL_BATCH = 24;
 const LOAD_INCREMENT = 12;
@@ -31,10 +34,20 @@ const LOAD_INCREMENT = 12;
 // saved state from v1 is simply ignored on restore.
 const STORAGE_KEY = "tpj-explore-state-v2";
 
-function shuffle<T>(arr: T[]): T[] {
+/** Seeded shuffle (mulberry32), so a Random view is the same order when
+ *  the reader comes back or shares the link. */
+function shuffle<T>(arr: T[], seed: number): T[] {
+  let a = seed >>> 0 || 1;
+  const rand = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
   const out = [...arr];
   for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rand() * (i + 1));
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
@@ -59,18 +72,48 @@ function readSavedState(): SavedState | null {
   }
 }
 
+/**
+ * Reports the URL's query whenever the router changes it (a link to
+ * /explore?view=list while already on Explore, Back or Forward between
+ * two Explore entries). useSearchParams makes its subtree client-only
+ * on this static page, so it lives in its own empty Suspense boundary
+ * and the grid above it still renders on the server.
+ */
+function QueryWatcher({ onChange }: { onChange: (search: string) => void }) {
+  const params = useSearchParams();
+  const search = params.toString();
+  useEffect(() => {
+    onChange(search ? `?${search}` : "");
+  }, [search, onChange]);
+  return null;
+}
+
 type Props = {
-  items: ExploreItem[];
+  items: ExploreStory[];
+  /** Portraits and counts for the list's photographer cards. */
+  people?: ExplorePeople;
+  /** Starting type filter from the URL (?type=essay). Wins over saved state. */
+  initialType?: ExploreType;
 };
 
-export function ExploreGrid({ items }: Props) {
-  const [type, setType] = useState<ExploreType>("all");
+const NO_PEOPLE: ExplorePeople = {};
+
+export function ExploreGrid({ items, people = NO_PEOPLE, initialType }: Props) {
+  const [type, setType] = useState<ExploreType>(initialType ?? "all");
   const [theme, setTheme] = useState<ExploreTheme>("all");
   const [sort, setSort] = useState<ExploreSort>("newest");
   const [shuffleSeed, setShuffleSeed] = useState(0);
+  const [view, setView] = useState<ExploreView>("grid");
+  const countRef = useRef<HTMLHeadingElement>(null);
+  // The query this component last wrote itself, so the watcher can tell
+  // its own replaceState from a navigation.
+  const writtenRef = useRef<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(INITIAL_BATCH);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const restoredRef = useRef(false);
+  // True while restored state is being applied, so the "filters changed,
+  // back to the first page" reset doesn't undo the restored page count.
+  const restoringRef = useRef(false);
 
   // Animated count for the result counter. When filters change the
   // displayed number ramps from its previous value to the new one
@@ -83,42 +126,80 @@ export function ExploreGrid({ items }: Props) {
   // then on mount restore the saved filters/visibleCount/scrollY. Two
   // requestAnimationFrames give React time to render the larger grid
   // before we restore scroll position.
-  useEffect(() => {
+  // A layout effect: on a client-side return to Explore the restored view
+  // is in place before the first paint, so the grid never flashes first.
+  useLayoutEffect(() => {
     if (restoredRef.current) return;
     restoredRef.current = true;
 
+    // The URL is the source of truth (/explore?type=interview&theme=night
+    // &sort=random&seed=42&n=72), read here rather than on the server so
+    // the page stays cached. Session storage only adds the scroll spot.
+    const q = new URLSearchParams(window.location.search);
     const saved = readSavedState();
-    if (!saved) return;
+    const t = q.get("type");
+    const th = q.get("theme");
+    const so = q.get("sort");
+    const seed = Number(q.get("seed"));
+    const n = Number(q.get("n"));
+    restoringRef.current = true;
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time restore */
+    if (t === "essay" || t === "interview" || t === "feature") setType(t);
+    if (th) setTheme(th as ExploreTheme);
+    if (so === "random" || so === "newest") setSort(so as ExploreSort);
+    if (q.get("view") === "list") setView("list");
+    if (seed > 0) setShuffleSeed(seed);
+    if (n > INITIAL_BATCH) setVisibleCount(n);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // Restored state has rendered by then; filter changes after this are
+    // the reader's and go back to the first page.
+    requestAnimationFrame(() => requestAnimationFrame(() => { restoringRef.current = false; }));
 
-    if (saved.type) setType(saved.type);
-    if (saved.theme) setTheme(saved.theme);
-    if (saved.sort) setSort(saved.sort);
-    if (typeof saved.visibleCount === "number" && saved.visibleCount > INITIAL_BATCH) {
-      setVisibleCount(saved.visibleCount);
-    }
-
-    if (typeof saved.scrollY === "number" && saved.scrollY > 0) {
+    const sameView = saved && window.location.search === (saved as SavedState & { search?: string }).search;
+    if (sameView && typeof saved!.scrollY === "number" && saved!.scrollY > 0) {
+      // Wait for the restored cards to render (their boxes reserve space)
+      // before jumping back to where the reader was.
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          window.scrollTo({ top: saved.scrollY, behavior: "instant" as ScrollBehavior });
+          window.scrollTo({ top: saved!.scrollY, behavior: "instant" as ScrollBehavior });
         });
       });
     }
-  }, []);
+  }, [initialType]);
 
   // ── State persistence: save on every state change ──
   // Throttled scroll save runs on a separate listener so we always
   // capture the user's current scrollY when they navigate away.
   useEffect(() => {
+    if (!restoredRef.current) return;
+    // Mirror the view into the URL without adding history entries, so it
+    // can be shared, bookmarked, refreshed, and Back returns to it.
+    const q = new URLSearchParams();
+    if (type !== "all") q.set("type", type);
+    if (theme !== "all") q.set("theme", theme);
+    if (sort !== "newest") {
+      q.set("sort", sort);
+      if (shuffleSeed > 0) q.set("seed", String(shuffleSeed));
+    }
+    if (view === "list") q.set("view", "list");
+    else if (visibleCount > INITIAL_BATCH) q.set("n", String(visibleCount));
+    const search = q.toString() ? `?${q}` : "";
+    writtenRef.current = search;
+    if (search !== window.location.search) {
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${search}`);
+    }
+
     const save = () => {
       if (typeof window === "undefined") return;
       try {
-        const payload: SavedState = {
+        const payload = {
           type,
           theme,
           sort,
+          view,
           visibleCount,
           scrollY: window.scrollY,
+          search,
         };
         sessionStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch {
@@ -142,7 +223,34 @@ export function ExploreGrid({ items }: Props) {
       window.removeEventListener("pagehide", save);
       if (timeoutId !== undefined) clearTimeout(timeoutId);
     };
-  }, [type, theme, sort, visibleCount]);
+  }, [type, theme, sort, visibleCount, shuffleSeed, view]);
+
+  // A navigation that changed the query from outside (the footer's Index
+  // link while already here, Back or Forward between Explore entries):
+  // adopt it. The query this component wrote itself is ignored.
+  const onQuery = useCallback((search: string) => {
+    // Stale (the URL has moved on) or our own write: nothing to adopt.
+    if (search !== window.location.search || search === writtenRef.current) return;
+    const q = new URLSearchParams(search);
+    const t = q.get("type");
+    const so = q.get("sort");
+    const seed = Number(q.get("seed"));
+    setType(t === "essay" || t === "interview" || t === "feature" ? t : "all");
+    setTheme((q.get("theme") as ExploreTheme | null) ?? "all");
+    setSort(so === "random" ? "random" : "newest");
+    if (seed > 0) setShuffleSeed(seed);
+    setView(q.get("view") === "list" ? "list" : "grid");
+  }, []);
+
+  // The pre-paint script in app/explore/page.tsx flags a List URL on
+  // <html> so the server-rendered grid stays hidden until this takes
+  // over. Keep the flag true to the view, and clear it on the way out.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.exploreView = view;
+  }, [view]);
+  useEffect(() => () => {
+    delete document.documentElement.dataset.exploreView;
+  }, []);
 
   const filtered = useMemo(() => {
     let next = items;
@@ -153,17 +261,20 @@ export function ExploreGrid({ items }: Props) {
 
   const ordered = useMemo(() => {
     if (sort === "random") {
-      void shuffleSeed;
-      return shuffle(filtered);
+      return shuffle(filtered, shuffleSeed || 1);
     }
     return filtered;
   }, [filtered, sort, shuffleSeed]);
+
+  // One key per result set: a new key remounts the grid so it ripples in.
+  const gridKey = `${type}|${theme}|${sort}|${shuffleSeed}`;
 
   // Reset pagination when the filter/sort criteria change so the user
   // doesn't see a stale slice of the new results. The first run after a
   // restoration shouldn't reset, so we gate on restoredRef.
   useEffect(() => {
     if (!restoredRef.current) return;
+    if (restoringRef.current) return;
     setVisibleCount(INITIAL_BATCH);
   }, [type, theme, sort, shuffleSeed]);
 
@@ -200,9 +311,47 @@ export function ExploreGrid({ items }: Props) {
     return () => observer.disconnect();
   }, [visibleCount, ordered.length]);
 
+  // List rows exist only while the list is showing: the grid view never
+  // builds or renders them.
+  const rows = useMemo<IndexRow[]>(() => {
+    if (view !== "list") return [];
+    const persons = new Map<string, IndexPerson>();
+    const personFor = (name: string, slug: string) => {
+      let p = persons.get(slug);
+      if (!p) {
+        const [portrait, count] = people[slug] ?? ["", 0];
+        p = { name, href: `/artist/${slug}`, portrait: portrait || null, count };
+        persons.set(slug, p);
+      }
+      return p;
+    };
+    return ordered.map((item) => ({
+      no: item.no,
+      title: item.title,
+      href: `/${item.contentType}/${item.slug}`,
+      typeLabel: ROW_TYPE[item.contentType],
+      year: new Date(item.date).getFullYear(),
+      credit: item.photographer,
+      person:
+        item.photographer && item.photographerSlug
+          ? personFor(item.photographer, item.photographerSlug)
+          : null,
+      image: item.featuredImage
+        ? cdnImageUrl(item.featuredImage.src, { width: 800, quality: 80 })
+        : null,
+    }));
+  }, [view, ordered, people]);
+
+  const clearFilters = () => {
+    setType("all");
+    setTheme("all");
+    // The button goes away with the empty state; keep focus on the page.
+    requestAnimationFrame(() => countRef.current?.focus());
+  };
+
   const handleSortChange = (next: ExploreSort) => {
     setSort(next);
-    if (next === "random") setShuffleSeed((s) => s + 1);
+    if (next === "random") setShuffleSeed(Math.floor(Math.random() * 1e9) + 1);
   };
 
   const handleLoadMoreClick = () => {
@@ -222,66 +371,73 @@ export function ExploreGrid({ items }: Props) {
           onTypeChange={setType}
           onThemeChange={setTheme}
           onSortChange={handleSortChange}
+          view={view}
+          onViewChange={setView}
         />
       </div>
       <div className={styles.mobileFilters}>
-        <ExploreFiltersSheet
-          type={type}
-          theme={theme}
-          sort={sort}
-          onTypeChange={setType}
-          onThemeChange={setTheme}
-          onSortChange={handleSortChange}
-          resultCount={ordered.length}
-        />
+        <div className={`${f.bar} ${f.bleed} ${styles.mobileBar}`}>
+          <ExploreFiltersSheet
+            type={type}
+            theme={theme}
+            sort={sort}
+            onTypeChange={setType}
+            onThemeChange={setTheme}
+            onSortChange={handleSortChange}
+            resultCount={ordered.length}
+          />
+          <ViewToggle view={view} onChange={setView} />
+        </div>
       </div>
+      <Suspense fallback={null}>
+        <QueryWatcher onChange={onQuery} />
+      </Suspense>
 
-      <p className={styles.count} aria-live="polite">
+      <h2 className={`${f.count} ${styles.count}`} aria-live="polite" ref={countRef} tabIndex={-1}>
         {displayCount === items.length
-          ? `${items.length} pieces in the archive`
-          : `${displayCount} of ${items.length} pieces`}
-      </p>
+          ? `${items.length} stories in the archive`
+          : `${displayCount} of ${items.length} stories`}
+      </h2>
 
       {ordered.length === 0 ? (
-        <EmptyState heading="Nothing matches those filters yet." />
+        <div className={styles.empty}>
+          <p className={styles.emptyLine}>Nothing hanging here yet.</p>
+          <button type="button" className={styles.emptyClear} onClick={clearFilters}>
+            Clear filters
+          </button>
+        </div>
+      ) : view === "list" ? (
+        <div className={styles.listView}>
+          <StoryIndexList
+            rows={rows}
+            listId={LIST_ID}
+            label={sort === "random" ? "Stories, in random order" : "Stories, newest first"}
+          />
+        </div>
       ) : (
         <>
-          <div className={styles.grid}>
-            {/* AnimatePresence + motion.div layout drives FLIP-style
-                reflow when filters/sort change. mode="popLayout"
-                removes exiting cards from layout flow immediately so
-                the remaining cards animate to their new grid
-                positions while the exit fade runs in parallel.
-                layout="position" instead of plain layout: only
-                animate movement, not size — the cards never resize
-                between filter states, and animating size on grid
-                children risks scrollbar jitter. */}
-            <AnimatePresence mode="popLayout" initial={false}>
-              {visible.map((item) => (
-                <motion.div
-                  key={item.id}
-                  layout="position"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{
-                    layout: { duration: 0.4, ease: [0.2, 0.6, 0.2, 1] },
-                    opacity: { duration: 0.25 },
+          {/* Changing the type, theme or order gives the grid a new key,
+              so React mounts fresh cards. MotionRoot sees them as new
+              blocks and plays the site's ripple: cards on screen rise in
+              a diagonal wave from the top-left, the rest as they're
+              scrolled to. Cards added by "Load more" ripple the same way.
+              Reduced motion: the new grid simply appears. */}
+          <div className={styles.grid} key={gridKey} data-reveal-children>
+            {visible.map((item) => (
+              <div key={item.id}>
+                <ArticleCard
+                  variant="4up"
+                  article={{
+                    title: item.title,
+                    date: item.date,
+                    href: `/${item.contentType}/${item.slug}`,
+                    contentTypeLabel: LABEL_BY_TYPE[item.contentType],
+                    photographer: item.photographer,
+                    featuredImage: item.featuredImage ?? undefined,
                   }}
-                >
-                  <ArticleCard
-                    variant="4up"
-                    article={{
-                      title: item.title,
-                      date: item.date,
-                      href: `/${item.contentType}/${item.slug}`,
-                      contentTypeLabel: LABEL_BY_TYPE[item.contentType],
-                      featuredImage: item.featuredImage ?? undefined,
-                    }}
-                  />
-                </motion.div>
-              ))}
-            </AnimatePresence>
+                />
+              </div>
+            ))}
           </div>
 
           {hasMore ? (

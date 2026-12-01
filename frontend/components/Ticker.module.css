@@ -1,0 +1,148 @@
+/* A slow strip of the latest stories: cover, title, photographer.
+   Quiet: text on the page background, no band color, no rules.
+   Every dimension below is fixed so the strip's height is reserved
+   before fonts or images arrive. */
+.ticker {
+  --image-h: 200px;
+  --gap: 32px;
+  --title-size: 17px;
+  --title-lh: 1.2;
+  --meta-size: 12px;
+  --meta-lh: 1.4;
+  /* image + gap + two title lines + gap + one photographer line */
+  --strip-h: calc(
+    var(--image-h) + 12px + 2 * var(--title-size) * var(--title-lh) + 4px +
+      var(--meta-size) * var(--meta-lh)
+  );
+  position: relative;
+  height: var(--strip-h);
+  overflow: hidden;
+  background: var(--paper-grain-layer), var(--bg);
+  color: var(--text);
+  contain: layout paint;
+}
+
+@media (max-width: 767px) {
+  .ticker {
+    --image-h: 140px;
+    --gap: 20px;
+    --title-size: 15px;
+  }
+}
+
+.track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: ticker-scroll var(--ticker-duration, 120s) linear infinite;
+}
+
+.ticker:hover .track,
+.ticker:focus-within .track {
+  animation-play-state: paused;
+}
+
+/* Each copy carries its own trailing gap, so two copies are exactly
+   twice one copy and -50% lands on the seam. */
+.copy {
+  display: flex;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  flex-shrink: 0;
+  width: calc(var(--image-h) * var(--aspect));
+  margin-right: var(--gap);
+}
+
+.link {
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Sized from the recorded aspect, so the placeholder matches the
+   photograph and nothing reflows when it loads. */
+.frame {
+  display: block;
+  width: 100%;
+  height: var(--image-h);
+  border-radius: var(--radius-img);
+  overflow: hidden;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-img);
+}
+
+/* Hover/focus: a 4px inset line in the accent. No zoom, no tint. */
+.link:hover .image {
+  outline: 4px solid var(--accent);
+  outline-offset: -4px;
+}
+
+/* Keyboard focus uses the site focus color, like every other link. */
+.link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.title {
+  margin-top: 12px;
+  font-family: var(--font-display), Impact, sans-serif;
+  font-weight: 500;
+  font-size: var(--title-size);
+  line-height: var(--title-lh);
+  /* Up to two lines; the strip's fixed height already reserves both,
+     so the photographer sits right under the title either way. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.photographer {
+  margin-top: 4px;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-size: var(--meta-size);
+  line-height: var(--meta-lh);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes ticker-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+/* Reduced motion: no animation at all. One copy, scrollable by hand
+   (scrollbar hidden) so every story stays reachable. */
+@media (prefers-reduced-motion: reduce) {
+  .ticker {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .ticker::-webkit-scrollbar {
+    display: none;
+  }
+  .track {
+    animation: none;
+    will-change: auto;
+    padding-left: var(--gutter, 20px);
+  }
+  .copy[aria-hidden="true"] {
+    display: none;
+  }
+}

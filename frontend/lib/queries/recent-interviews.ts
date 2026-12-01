@@ -27,6 +27,7 @@ const RecentInterviewsQuery = gql`
           node {
             sourceUrl
             altText
+            mediaDetails { width height }
             mediaDetails {
               width
               height

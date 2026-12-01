@@ -1,7 +1,7 @@
 .page {
-  max-width: var(--content-max);
+  max-width: none;
   margin: 0 auto;
-  padding: clamp(64px, 8vw, 120px) 32px;
+  padding: clamp(64px, 3rem + 4vw, 240px) var(--gutter); /* caps ~4800 */
 }
 
 /* Pitch / intro section */
@@ -10,26 +10,25 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 880px;
+  max-width: var(--measure-page);
   margin: 0 auto 80px;
 }
 
 .pitchHeading {
   font-family: var(--font-display), Impact, sans-serif;
   font-weight: 700;
-  font-size: clamp(36px, 5vw, 64px);
-  line-height: 1.05;
+  font-size: clamp(36px, 1.5rem + 2.5vw, 144px); /* caps ~4320 */
+  line-height: var(--leading-display);
   letter-spacing: -0.02em;
   color: var(--text);
   margin: 0 0 16px;
 }
 
 .lede {
-  font-family: var(--font-serif), Georgia, serif;
-  font-style: italic;
+  font-family: var(--font-ui), system-ui, -apple-system, sans-serif;
   font-weight: 400;
   font-size: var(--text-intro);
-  line-height: 1.55;
+  line-height: var(--leading-intro);
   color: var(--text);
   margin: 0;
 }
@@ -43,21 +42,30 @@
 }
 
 .noteLink {
-  color: var(--text);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  transition: text-decoration-color 150ms ease-out,
-    text-decoration-thickness 150ms ease-out;
+  color: inherit;
+  /* No underline (Nov 2026). Links read by weight, a cue that isn't
+     colour (WCAG 1.4.1), and fill with signal green on hover/focus.
+     Readers who ask for more contrast get the underline back. */
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-color 150ms ease-out, box-shadow 150ms ease-out, color 150ms ease-out;
 }
 
-.noteLink:hover {
-  text-decoration-color: var(--chip-bg);
-  text-decoration-thickness: 3px;
+.noteLink:hover,
+.noteLink:focus-visible {
+  background: var(--acid-signal);
+  color: var(--acid-ink);
+  box-shadow: 0 0 0 2px var(--acid-signal);
 }
 
-@media (max-width: 768px) {
-  .page {
-    padding: 64px 16px;
+@media (prefers-contrast: more) {
+  .noteLink {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
   }
 }
+

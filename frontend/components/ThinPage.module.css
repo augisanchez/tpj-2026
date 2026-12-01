@@ -1,6 +1,6 @@
 .page {
-  padding: 120px 32px;
-  max-width: 760px;
+  padding: 120px var(--gutter);
+  max-width: calc(var(--measure) + 2 * var(--gutter));
   margin: 0 auto;
 }
 
@@ -18,7 +18,7 @@
   font-family: var(--font-display), Impact, sans-serif;
   font-weight: 700;
   font-size: clamp(48px, 6vw, 96px);
-  line-height: 1;
+  line-height: var(--leading-display);
   letter-spacing: -0.02em;
   color: var(--text);
   margin: 0 0 48px;
@@ -33,39 +33,55 @@
 .body :global(p) {
   font-family: var(--font-serif), Georgia, serif;
   font-size: var(--text-body);
-  line-height: 1.7;
+  line-height: var(--leading-body);
   color: var(--text);
   margin: 0;
 }
 
 .body :global(p:first-child) {
   font-size: var(--text-intro);
-  line-height: 1.55;
+  line-height: var(--leading-intro);
 }
 
 .body :global(h2) {
   font-family: var(--font-display), Impact, sans-serif;
   font-weight: 700;
   font-size: 32px;
-  line-height: 1.1;
+  line-height: var(--leading-title);
   margin: 24px 0 0;
 }
 
 .body :global(a) {
-  color: var(--text);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  color: inherit;
+  /* No underline (Nov 2026). Links read by weight, a cue that isn't
+     colour (WCAG 1.4.1), and fill with signal green on hover/focus.
+     Readers who ask for more contrast get the underline back. */
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-color 150ms ease-out, box-shadow 150ms ease-out, color 150ms ease-out;
 }
 
-.body :global(a:hover) {
-  text-decoration-color: var(--chip-bg);
-  text-decoration-thickness: 3px;
+.body :global(a):hover,
+.body :global(a):focus-visible {
+  background: var(--acid-signal);
+  color: var(--acid-ink);
+  box-shadow: 0 0 0 2px var(--acid-signal);
+}
+
+@media (prefers-contrast: more) {
+  .body :global(a) {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
 }
 
 @media (max-width: 768px) {
   .page {
-    padding: 64px 16px;
+    padding: 64px var(--gutter);
   }
   .title {
     margin-bottom: 32px;

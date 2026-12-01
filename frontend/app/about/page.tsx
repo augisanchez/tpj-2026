@@ -1,24 +1,29 @@
+import { pageMetadata } from "@/lib/seo";
 import { SupportingPageBanner } from "@/components/SupportingPageBanner";
 import styles from "@/components/AboutPage.module.css";
 
-export const metadata = {
+export const metadata = pageMetadata({
+    generatedImage: true,
   title: "About — The Photographic Journal",
-  description:
-    "About The Photographic Journal: editorial mission and the team behind the publication.",
-};
+  description: "About The Photographic Journal: editorial mission and the team behind the publication.",
+  path: "/about",
+});
 
-const TEAM = [
-  { name: "Agustin Sanchez", role: "Founder, Publisher" },
-  { name: "Lou Noble", role: "Editor-In-Chief" },
-  { name: "SuzAnne Steben", role: "Managing Editor" },
+// Personal sites as linked on the v1 About page (checked Nov 2026).
+// Paige Mauriello's old site no longer resolves; Sally Reynolds had none.
+const TEAM: { name: string; role: string; url?: string }[] = [
+  { name: "Agustin Sanchez", role: "Founder, Publisher", url: "https://www.agustin-sanchez.com/" },
+  { name: "Lou Noble", role: "Editor-In-Chief", url: "https://www.louobedlam.com/" },
+  { name: "SuzAnne Steben", role: "Managing Editor", url: "https://www.suzannesteben.com/" },
   { name: "Paige Mauriello", role: "Essays Editor" },
-  { name: "Asa Featherstone, IV", role: "Contributing Editor" },
+  { name: "Asa Featherstone, IV", role: "Contributing Editor", url: "https://www.asafeatherstone.com/" },
   { name: "Sally Reynolds", role: "Contributing Editor" },
   {
     name: "Kate Sweeney",
     role: "Staff Photographer · Photographer-in-Residence (2016–2019)",
+    url: "https://www.katesweeneyphotography.com/",
   },
-  { name: "Jason Travis", role: "Photographer-in-Residence (2020)" },
+  { name: "Jason Travis", role: "Photographer-in-Residence (2020)", url: "https://www.jasontravisphoto.com/" },
 ];
 
 export default function AboutPage() {
@@ -42,7 +47,7 @@ export default function AboutPage() {
         </p>
       </SupportingPageBanner>
 
-      <main className={styles.page}>
+      <div className={styles.page}>
         <section className={styles.mission}>
           <h2 className={styles.missionHeading}>
             Entranced by photography since 2012.
@@ -56,7 +61,7 @@ export default function AboutPage() {
 
         <div className={styles.teamImage}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/about/team.png" alt="The TPJ team" />
+          <img src="/about/team.jpg" alt="The TPJ team" width={1600} height={1211} loading="lazy" decoding="async" data-fade="" />
         </div>
 
         <section className={styles.mission}>
@@ -83,13 +88,22 @@ export default function AboutPage() {
           <div className={styles.teamGrid}>
             {TEAM.map((member) => (
               <article key={member.name} className={styles.member}>
-                <h3 className={styles.memberName}>{member.name}</h3>
+                <h3 className={styles.memberName}>
+                  {member.url ? (
+                    <a href={member.url} target="_blank" rel="noopener noreferrer" className={styles.memberLink}>
+                      {member.name}
+                      <span className={styles.srOnly}> (opens in a new tab)</span>
+                    </a>
+                  ) : (
+                    member.name
+                  )}
+                </h3>
                 <p className={styles.memberRole}>{member.role}</p>
               </article>
             ))}
           </div>
         </section>
-      </main>
+      </div>
     </>
   );
 }

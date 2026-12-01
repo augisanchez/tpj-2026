@@ -1,11 +1,9 @@
-/* The article body has its own clamp(96, 12vw, 160) bottom padding —
-   that becomes the visual space above the card. Match it with the same
-   value as bottom padding on this section so the gap below the card is
-   identical. */
+/* Bottom padding matches ArticleBody so the gap below the card mirrors
+   the gap above it. */
 .section {
-  max-width: var(--content-max);
+  max-width: none;
   margin: 0 auto;
-  padding: 0 32px clamp(96px, 12vw, 160px);
+  padding: 0 var(--gutter) clamp(96px, 4rem + 5vw, 320px); /* caps ~4480 */
 }
 
 .eyebrow {
@@ -37,7 +35,7 @@
 
 @media (max-width: 768px) {
   .section {
-    padding: 0 16px 64px;
+    padding: 0 var(--gutter) 64px;
   }
 }
 
@@ -48,4 +46,15 @@
   .cards > * {
     flex: 0 0 calc(50% - calc(var(--space-element) / 2));
   }
+}
+
+/* Card plus its link icons. */
+.person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.person > :first-child {
+  align-self: stretch;
 }

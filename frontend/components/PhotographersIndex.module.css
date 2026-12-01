@@ -1,69 +1,34 @@
+/* --inset is the page's side padding, shared by the header, the
+   filter bar and the count line. */
 .page {
+  --inset: var(--gutter);
   display: flex;
   flex-direction: column;
   padding-bottom: 120px;
 }
 
 .intro {
-  padding: 96px 32px 64px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  align-items: flex-start;
-}
-
-.eyebrow {
-  font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin: 0;
-}
-
-.title {
-  font-family: var(--font-display), Impact, sans-serif;
-  font-weight: 700;
-  font-size: clamp(48px, 7vw, 96px);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: var(--text);
-  margin: 0;
-}
-
-.lede {
-  font-family: var(--font-serif), Georgia, serif;
-  font-weight: 400;
-  font-size: var(--text-intro);
-  line-height: 1.55;
-  color: var(--text);
-  max-width: 880px;
-  margin: 0;
-}
-
-.summary {
-  font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin: 8px 0 0;
+  padding-inline: var(--inset);
 }
 
 /* 5 across at desktop. Step down progressively so tablets and phones
    stay legible. Card visuals live in PhotographerListCard.module.css. */
 .grid {
-  padding: 0 32px;
+  padding: 0 var(--gutter);
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   column-gap: 24px;
   row-gap: 64px;
 }
 
+@media (min-width: 1920px) {
+  .grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 .empty {
-  padding: 0 32px 120px;
+  padding: 0 var(--gutter) 120px;
 }
 
 @media (max-width: 1280px) {
@@ -79,17 +44,17 @@
 }
 
 @media (max-width: 768px) {
-  .intro {
-    padding: 64px 16px 48px;
+  .page {
+    --inset: var(--gutter);
   }
   .grid {
-    padding: 0 16px;
+    padding: 0 var(--gutter);
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 48px;
     column-gap: 16px;
   }
   .empty {
-    padding: 0 16px 64px;
+    padding: 0 var(--gutter) 64px;
   }
 }
 
@@ -100,4 +65,44 @@
     row-gap: 40px;
     column-gap: 12px;
   }
+}
+
+/* Not-yet-rendered letter (LazyLetterGrid): roughly the rows it will
+   need, so jumps and the scrollbar stay close to final. */
+.gridPlaceholder {
+  --cols: 5;
+  --row: 470px;
+  min-height: calc(round(up, var(--n) / var(--cols), 1) * var(--row));
+}
+@media (max-width: 1280px) {
+  .gridPlaceholder { --cols: 4; }
+}
+@media (max-width: 1024px) {
+  .gridPlaceholder { --cols: 3; }
+}
+@media (max-width: 768px) {
+  .gridPlaceholder { --cols: 2; --row: 330px; }
+}
+@media (min-width: 1920px) {
+  .gridPlaceholder { --cols: 6; }
+}
+/* List view: one row per person, a name line plus the row padding
+   and border (PhotographersIndexList.module.css). Last so it wins over
+   every breakpoint above. */
+.gridPlaceholder.listPlaceholder {
+  --cols: 1;
+  --row: calc(clamp(32px, 1rem + 4vw, 96px) * 1.19 + 1px);
+}
+
+/* Links for crawlers and screen readers until the cards render. */
+.srList {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }

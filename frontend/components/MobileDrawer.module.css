@@ -4,7 +4,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: var(--bg);
+  background: var(--paper-grain-layer), var(--bg);
   z-index: 99;
   display: flex;
   flex-direction: column;
@@ -56,7 +56,7 @@
   font-family: var(--font-display), Impact, "Arial Narrow", sans-serif;
   font-size: 40px;
   font-weight: 700;
-  line-height: 1.05;
+  line-height: var(--leading-display);
   letter-spacing: -0.01em;
   color: var(--text);
   text-decoration: none;
@@ -67,11 +67,70 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* Oswald's cap height, so the glyph stands as tall as the capitals. */
+.icon {
+  --cap: 0.81em;
+  margin-right: 0.3em;
+}
+
+/* The Search item opens the overlay, so it's a button dressed as a link. */
+.linkButton {
+  width: 100%;
+  margin: 0;
+  background: none;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
 .link:last-child {
   border-bottom: 0;
 }
 
 .link:active {
+  opacity: 0.5;
+}
+
+/* Recently published: the photographers behind the newest stories,
+   a quieter second tier under the main links. */
+.recent {
+  margin-top: 32px;
+  padding: 24px 8px 0;
+  border-top: 2px solid var(--text);
+}
+
+.recentLabel {
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 4px;
+}
+
+.recentList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.recentLink {
+  font-family: var(--font-display), Impact, "Arial Narrow", sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: var(--leading-title);
+  color: var(--text);
+  text-decoration: none;
+  /* 44px tap target from the line plus padding. */
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 0;
+}
+
+.recentLink:active {
   opacity: 0.5;
 }
 

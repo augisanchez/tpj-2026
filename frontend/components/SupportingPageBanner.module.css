@@ -1,19 +1,19 @@
 .banner {
-  background: var(--chip-bg);
+  background: var(--paper-grain-layer), var(--acid);
   color: var(--chip-text);
-  padding: clamp(64px, 8vw, 112px) 0;
+  padding: clamp(64px, 3rem + 4vw, 200px) var(--gutter); /* caps ~3200 */
 }
 
 .bannerInner {
-  max-width: 880px;
+  max-width: var(--measure-page);
   margin: 0 auto;
 }
 
 .title {
   font-family: var(--font-display), Impact, sans-serif;
   font-weight: 700;
-  font-size: clamp(72px, 14vw, 240px);
-  line-height: 0.9;
+  font-size: clamp(72px, 3rem + 7vw, 400px); /* caps ~4686 */
+  line-height: var(--leading-display-xl);
   letter-spacing: -0.04em;
   margin: 0 0 clamp(32px, 4vw, 56px);
   text-transform: none;
@@ -28,7 +28,7 @@
 .support :global(p) {
   font-family: var(--font-ui), system-ui, sans-serif;
   font-weight: 500;
-  font-size: clamp(20px, 2vw, 28px);
+  font-size: clamp(20px, 1rem + 1vw, 44px); /* caps ~3520 */
   line-height: 1.4;
   color: var(--chip-text);
   margin: 0;
@@ -38,19 +38,36 @@
    quieter scale to act as a closing tagline (e.g. location lines on
    the About page). Single-paragraph banners stay at the lead size. */
 .support :global(p:last-child:not(:only-child)) {
-  font-size: clamp(15px, 1.4vw, 19px);
+  font-size: clamp(15px, 0.85rem + 0.6vw, 28px); /* caps ~3066 */
   line-height: 1.45;
 }
 
 .support :global(a) {
-  color: var(--chip-text);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+  color: inherit;
+  /* No underline (Nov 2026). Links read by weight, a cue that isn't
+     colour (WCAG 1.4.1), and fill with signal green on hover/focus.
+     Readers who ask for more contrast get the underline back. */
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-color 150ms ease-out, box-shadow 150ms ease-out, color 150ms ease-out;
 }
 
-@media (max-width: 920px) {
-  .bannerInner {
-    padding: 0 24px;
+.support :global(a):hover,
+.support :global(a):focus-visible {
+  background: var(--acid-ink);
+  color: var(--acid-signal);
+  box-shadow: 0 0 0 2px var(--acid-ink);
+}
+
+@media (prefers-contrast: more) {
+  .support :global(a) {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
   }
 }
+
+

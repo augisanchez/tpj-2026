@@ -1,9 +1,9 @@
 .form {
-  max-width: 880px;
+  max-width: var(--measure-page);
   margin: 0 auto 96px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius);
   padding: clamp(24px, 4vw, 48px);
   display: flex;
   flex-direction: column;
@@ -69,7 +69,7 @@
   color: var(--chip-text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius);
   padding: 10px 16px;
   transition: background 150ms ease-out, color 150ms ease-out,
     border-color 150ms ease-out;
@@ -104,11 +104,11 @@
 .textarea {
   font-family: var(--font-ui), system-ui, sans-serif;
   font-size: var(--text-body);
-  line-height: 1.5;
+  line-height: var(--leading-body);
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 10px 14px;
   transition: border-color 150ms ease-out;
   width: 100%;
@@ -119,6 +119,13 @@
 .textarea:focus {
   outline: none;
   border-color: var(--text);
+}
+
+/* Same focus ring as every other control on the site. */
+.input:focus-visible,
+.textarea:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .input[aria-invalid="true"],
@@ -213,19 +220,26 @@
   margin: 0;
   padding: 12px 16px;
   background: rgba(176, 0, 32, 0.06);
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 
 .submit {
+  /* The site's primary button (PurposeStatement .all, BookPage .button):
+     dark fill, light ink, small spaced capitals, 48px tall. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
   font-family: var(--font-ui), system-ui, sans-serif;
-  font-weight: 600;
-  font-size: var(--text-body);
-  letter-spacing: 0.02em;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   background: var(--text);
   color: var(--surface);
   border: none;
-  border-radius: 12px;
-  padding: 14px 28px;
+  border-radius: var(--radius);
+  padding: 0 28px;
   cursor: pointer;
   transition: background 150ms ease-out, color 150ms ease-out;
   align-self: flex-start;
@@ -243,10 +257,10 @@
 }
 
 .success {
-  max-width: 880px;
+  max-width: var(--measure-page);
   margin: 0 auto 96px;
-  background: var(--chip-bg);
-  border-radius: 16px;
+  background: var(--paper-grain-layer), var(--acid); /* surface green: big fields use --acid, not the chip/signal green */
+  border-radius: var(--radius);
   padding: 40px clamp(24px, 4vw, 48px);
   display: flex;
   flex-direction: column;
@@ -276,7 +290,7 @@
 .successBody {
   font-family: var(--font-ui), system-ui, sans-serif;
   font-size: var(--text-body);
-  line-height: 1.6;
+  line-height: var(--leading-body);
   color: var(--text);
   margin: 0;
 }
@@ -284,5 +298,28 @@
 @media (max-width: 640px) {
   .row {
     grid-template-columns: 1fr;
+  }
+  /* Phones: the options sit in an even two-column grid instead of a
+     ragged wrap, and the send button spans the form. */
+  .chipGroup {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .chip,
+  .chipLabel {
+    display: flex;
+    justify-content: center;
+  }
+  .chipLabel {
+    width: 100%;
+    min-height: 44px;
+  }
+  /* An odd last option (Contact's "General") takes the full row. */
+  .chip:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .submit {
+    align-self: stretch;
+    min-height: 52px;
   }
 }

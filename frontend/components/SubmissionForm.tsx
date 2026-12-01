@@ -1,5 +1,6 @@
 "use client";
 
+import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import { useState, type FormEvent } from "react";
 import styles from "./SubmissionForm.module.css";
 
@@ -77,6 +78,14 @@ function validate(state: FormState): Record<string, string> {
   return errors;
 }
 
+
+/** Autofill hints so phones offer saved contact details. */
+const AUTOCOMPLETE: Record<string, string> = {
+  name: "name",
+  email: "email",
+  instagram: "off",
+  downloadLink: "url",
+};
 export function SubmissionForm() {
   const [state, setState] = useState<FormState>(INITIAL_STATE);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -90,6 +99,7 @@ export function SubmissionForm() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const formEl = event.currentTarget;
 
     if (state.trap) {
       setStatus("success");
@@ -99,6 +109,11 @@ export function SubmissionForm() {
     const nextErrors = validate(state);
     if (Object.keys(nextErrors).length) {
       setErrors(nextErrors);
+      // Take keyboard and screen-reader users to the first problem.
+      const form = event.currentTarget;
+      requestAnimationFrame(() => {
+        form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      });
       return;
     }
 
@@ -121,7 +136,10 @@ export function SubmissionForm() {
       );
       body.set("_subject", `Submission: ${state.title} (${state.name})`);
 
-      const response = await fetch(BASIN_ENDPOINT, {
+      // With Turnstile on, go through the verifying relay; else straight to Basin.
+      const token = formEl.querySelector<HTMLInputElement>('[name="cf-turnstile-response"]')?.value;
+      if (TURNSTILE_SITE_KEY && token) body.set("cf-turnstile-response", token);
+      const response = await fetch(TURNSTILE_SITE_KEY ? "/api/form?form=submit" : BASIN_ENDPOINT, {
         method: "POST",
         headers: { Accept: "application/json" },
         body,
@@ -137,15 +155,14 @@ export function SubmissionForm() {
   if (status === "success") {
     return (
       <section className={styles.success} role="status">
-        <p className={styles.successEyebrow}>Got it</p>
+        <p className={styles.successEyebrow}>Essay received</p>
         <p className={styles.successHeadline}>
-          Thanks for sending your work.
+          Got it. We read everything.
         </p>
         <p className={styles.successBody}>
-          We read everything that comes in. If your essay is a fit, we’ll be
-          in touch with next steps, including a request for a profile picture
-          and any final-resolution files. Please give us a few weeks before
-          following up.
+          If your essay is a fit, we’ll be in touch with next steps, including
+          a request for a profile picture and any final-resolution files.
+          Please give us a few weeks before following up. We love you.
         </p>
       </section>
     );
@@ -330,6 +347,7 @@ export function SubmissionForm() {
         </p>
       )}
 
+      <Turnstile />
       <button
         type="submit"
         className={styles.submit}
@@ -380,7 +398,9 @@ function Field({
       </label>
       <input
         id={name}
+        name={name}
         type={type}
+        autoComplete={AUTOCOMPLETE[name] ?? undefined}
         inputMode={inputMode}
         min={min}
         max={max}
