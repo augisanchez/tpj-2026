@@ -14,6 +14,10 @@
   color: var(--hero-text);
   --skeleton-base: var(--hero-bg);
   --skeleton-sweep: rgb(255 255 255 / 0.08);
+  /* The title's height budget reads the card's height (cqh). The card's
+     size never depends on its content (aspect-ratio or a set height),
+     so size containment is safe here. */
+  container-type: size;
 }
 
 .image {
@@ -83,7 +87,10 @@
   font-family: var(--font-display), Impact, sans-serif;
   font-weight: 700;
   color: var(--hero-text);
-  font-size: min(var(--tier), var(--fit));
+  /* Long titles get at most 40% of the hero's height across their
+     budgeted lines (--lines, set per title in Hero.tsx); titles up to
+     13 characters are one line and keep the size steps unchanged. */
+  font-size: min(var(--tier), var(--fit), calc(40cqh / var(--lines, 1)));
   /* Leading and bottom room sized so Oswald's descenders (p, g, y,
      ~0.23em) clear the capitals on the next line and the byline below.
      0.9 looked tighter but let "Picturing" collide with "Kramer"
@@ -157,6 +164,11 @@
   .title[data-scale="l"] { --tier: 52px; }
   .title[data-scale="m"] { --tier: 44px; }
   .title[data-scale="s"] { --tier: 36px; }
+  /* Phones fit about 9 characters a line, not 13: the same 40% budget
+     spread over proportionally more lines. */
+  .title {
+    font-size: min(var(--tier), var(--fit), calc(40cqh / (var(--lines, 1) * 1.45)));
+  }
   .eyebrowRow {
     gap: 8px 12px;
   }

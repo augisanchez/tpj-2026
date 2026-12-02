@@ -29,6 +29,17 @@ function titleScale(title: string): "xl" | "l" | "m" | "s" {
   return "s";
 }
 
+/** Lines a title is budgeted for: about 13 characters a line at
+ *  exhibition size. Up to 13 characters is one line and the size rules
+ *  above apply unchanged; past that, the CSS caps the title to 40% of
+ *  the hero's height across this many lines, so a long title can never
+ *  climb over the photograph. */
+function titleLines(title: string): number {
+  // Fractional on purpose: the size then falls smoothly with length
+  // instead of jumping at each 13-character step.
+  return Math.max(1, Math.round((title.trim().length / 13) * 100) / 100);
+}
+
 /** Longest word in "lowercase character widths"; capitals and wide
  *  glyphs (M, W) count extra so an all-caps word still fits. */
 function longestWord(title: string): number {
@@ -76,7 +87,7 @@ export function Hero({
             <h1
               className={styles.title}
               data-scale={titleScale(title)}
-              style={{ ["--lw" as string]: longestWord(title) }}
+              style={{ ["--lw" as string]: longestWord(title), ["--lines" as string]: titleLines(title) }}
               data-reveal="lines"
             >
               {title}
