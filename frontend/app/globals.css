@@ -572,3 +572,9 @@ figcaption .caption-para {
 figcaption .caption-para + .caption-para {
   margin-top: 0.75em;
 }
+
+/* Story pages wrap hero + body in <article> for Safari Reader.
+   It adds no box, so layout is unchanged. */
+.story-article {
+  display: contents;
+}

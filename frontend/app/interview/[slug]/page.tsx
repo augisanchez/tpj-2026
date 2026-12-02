@@ -115,6 +115,8 @@ export default async function InterviewPage({ params }: Props) {
           people: interview.photographers.map((p) => ({ name: p.name, slug: p.slug })),
         })}
       />
+      {/* Hero + body form the article Safari Reader extracts; end matter stays outside. */}
+      <article className="story-article">
       <Hero
         contentTypeLabel="Interview"
         title={interview.title}
@@ -127,6 +129,7 @@ export default async function InterviewPage({ params }: Props) {
       <EssayIntro text={interview.intro} note={interview.editorialNote} />
 
       <InterviewBody html={bodyHtml} />
+      </article>
       <CameraSignoff type="interview" />
 
       <ArticlePrefooter>

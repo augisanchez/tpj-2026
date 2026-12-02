@@ -100,6 +100,8 @@ export default async function EssayPage({ params }: Props) {
           people: essay.photographers.map((p) => ({ name: p.name, slug: p.slug })),
         })}
       />
+      {/* Hero + body form the article Safari Reader extracts; end matter stays outside. */}
+      <article className="story-article">
       <Hero
         contentTypeLabel="Photo Essay"
         title={essay.title}
@@ -115,6 +117,7 @@ export default async function EssayPage({ params }: Props) {
       {essay.intro && <EssayIntro text={essay.intro} />}
 
       <ArticleBody html={bodyHtml} />
+      </article>
       <CameraSignoff type="essay" />
       <PlateCounter total={plates.length} />
 

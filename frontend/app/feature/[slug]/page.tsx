@@ -136,6 +136,8 @@ export default async function FeaturePage({ params }: Props) {
           people: [...(feature.writer ? [{ name: feature.writer }] : []), ...feature.photographers.map((p) => ({ name: p.name, slug: p.slug }))],
         })}
       />
+      {/* Hero + body form the article Safari Reader extracts; end matter stays outside. */}
+      <article className="story-article">
       <Hero
         contentTypeLabel="Feature"
         title={feature.title}
@@ -147,6 +149,7 @@ export default async function FeaturePage({ params }: Props) {
       <EssayIntro text={feature.intro} note={feature.editorialNote} />
 
       <ArticleBody html={bodyHtml} />
+      </article>
       <CameraSignoff type="feature" />
 
       <ArticlePrefooter>
