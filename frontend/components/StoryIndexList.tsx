@@ -58,7 +58,7 @@ export function StoryIndexList({
         <span>Type</span>
         <span>Year</span>
       </div>
-      <ol className={styles.list} id={listId} aria-label={label}>
+      <ol className={styles.list} id={listId} aria-label={label} data-reveal-children>
         {rows.map((r) => (
           <li key={r.no}>
             {/* Plain <a>: MotionRoot routes in-site clicks already. */}

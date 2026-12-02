@@ -24,10 +24,10 @@ export function ThemeIndexCard({ slug, name, prompt, count, images }: Props) {
       href={`/theme/${slug}`}
       className={styles.card}
     >
-      <div
-        className={`${styles.cardThumb} pz-media`}
-      >
-        <ThemeThumbnail images={images} />
+      <div className={styles.cardFrame}>
+        <div className={`${styles.cardThumb} pz-media`}>
+          <ThemeThumbnail images={images} />
+        </div>
       </div>
       <div className={styles.cardText}>
         {count != null && (

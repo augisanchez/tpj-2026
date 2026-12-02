@@ -29,8 +29,32 @@
   min-width: 0;
 }
 
-/* Wraps the composite ThemeThumbnail so the motion.div can be the
-   scale target (parent variant comes from MotionLink whileHover). */
+/* The site's card hover (as on ArticleCard): the thumbnail zooms and
+   drifts inside this clipped frame, and a 4px accent border fades in
+   above it. */
+.cardFrame {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-img);
+}
+
+.cardFrame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: var(--radius-img);
+  box-shadow: inset 0 0 0 0 transparent;
+  transition: box-shadow 200ms ease-out;
+  z-index: 2;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover .cardFrame::after {
+    box-shadow: inset 0 0 0 4px var(--accent);
+  }
+}
+
 .cardThumb {
   width: 100%;
   aspect-ratio: 1 / 1;
