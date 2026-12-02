@@ -3020,10 +3020,19 @@ class TPJ_CLI {
 				$tr_inserted++;
 			}
 
-			// Recount on touched taxonomies so the term count reflects reality.
+			// Recount touched terms, each within its own taxonomy. Counting
+			// them all as post_tag (which only counts blog posts) zeroed the
+			// themes after the 2026-12-01 import.
 			$tt_touched = array_unique( array_values( $tt_id_map ) );
-			if ( $tt_touched ) {
-				wp_update_term_count_now( $tt_touched, 'post_tag' );
+			$by_tax     = [];
+			foreach ( $tt_touched as $tt ) {
+				$tax = $wpdb->get_var( $wpdb->prepare( "SELECT taxonomy FROM {$wpdb->term_taxonomy} WHERE term_taxonomy_id = %d", $tt ) );
+				if ( $tax ) {
+					$by_tax[ $tax ][] = (int) $tt;
+				}
+			}
+			foreach ( $by_tax as $tax => $ids ) {
+				wp_update_term_count_now( $ids, $tax );
 			}
 
 			$wpdb->query( 'COMMIT' );
