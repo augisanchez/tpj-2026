@@ -40,12 +40,31 @@
 }
 
 .cardImage {
+  position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-img);
   overflow: hidden;
+}
+
+/* The site's card hover: a 4px accent border over the zooming photo. */
+.cardImage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: var(--radius-img);
+  box-shadow: inset 0 0 0 0 transparent;
+  transition: box-shadow 200ms ease-out;
+  z-index: 2;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover .cardImage::after {
+    box-shadow: inset 0 0 0 4px var(--accent);
+  }
 }
 
 .cardImage img {

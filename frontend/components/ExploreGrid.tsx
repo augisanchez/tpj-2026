@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useRippleSwap } from "@/lib/use-ripple-swap";
 import { animate, useMotionValue } from "motion/react";
 import { ArticleCard } from "./ArticleCard";
 import {
@@ -266,8 +267,9 @@ export function ExploreGrid({ items, people = NO_PEOPLE, initialType }: Props) {
     return filtered;
   }, [filtered, sort, shuffleSeed]);
 
-  // One key per result set: a new key remounts the grid so it ripples in.
-  const gridKey = `${type}|${theme}|${sort}|${shuffleSeed}`;
+  // One key per result set: a new key fades the grid out and remounts it
+  // so it ripples in (lib/use-ripple-swap.ts, the site's card swap).
+  const resultKey = `${type}|${theme}|${sort}|${shuffleSeed}|${view}`;
 
   // Reset pagination when the filter/sort criteria change so the user
   // doesn't see a stale slice of the new results. The first run after a
@@ -359,6 +361,11 @@ export function ExploreGrid({ items, people = NO_PEOPLE, initialType }: Props) {
   };
 
   const visible = ordered.slice(0, visibleCount);
+  const {
+    shown: { cards: shownCards, rows: shownRows, view: shownView },
+    gridKey,
+    ref: gridRef,
+  } = useRippleSwap({ cards: visible, rows, view }, resultKey);
   const hasMore = visibleCount < ordered.length;
 
   return (
@@ -406,24 +413,23 @@ export function ExploreGrid({ items, people = NO_PEOPLE, initialType }: Props) {
             Clear filters
           </button>
         </div>
-      ) : view === "list" ? (
-        <div className={styles.listView}>
+      ) : shownView === "list" ? (
+        <div className={styles.listView} key={gridKey} ref={gridRef}>
           <StoryIndexList
-            rows={rows}
+            rows={shownRows}
             listId={LIST_ID}
             label={sort === "random" ? "Stories, in random order" : "Stories, newest first"}
           />
         </div>
       ) : (
         <>
-          {/* Changing the type, theme or order gives the grid a new key,
-              so React mounts fresh cards. MotionRoot sees them as new
-              blocks and plays the site's ripple: cards on screen rise in
-              a diagonal wave from the top-left, the rest as they're
-              scrolled to. Cards added by "Load more" ripple the same way.
+          {/* Changing the type, theme or order runs the site's card swap
+              (lib/use-ripple-swap.ts): the grid fades out, remounts under
+              a new key, and MotionRoot ripples the new cards in from the
+              top-left. Cards added by "Load more" ripple the same way.
               Reduced motion: the new grid simply appears. */}
-          <div className={styles.grid} key={gridKey} data-reveal-children>
-            {visible.map((item) => (
+          <div className={styles.grid} key={gridKey} ref={gridRef} data-reveal-children>
+            {shownCards.map((item) => (
               <div key={item.id}>
                 <ArticleCard
                   variant="4up"

@@ -9,6 +9,7 @@ import type { RelatedStory } from "@/lib/queries/related-stories";
 import strip from "./RelatedStrip.module.css";
 import row from "./RelatedArticles.module.css";
 import styles from "./ContinueThread.module.css";
+import { useRippleSwap } from "@/lib/use-ripple-swap";
 
 type Props = {
   /** Picked on the server (lib/queries/related-stories.ts buildThread). */
@@ -35,6 +36,9 @@ export function ContinueThread({ stories, currentHref, variant }: Props) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const sectionRef = useRef<HTMLElement>(null);
+
+  // Shuffle runs the site's card swap: fade out, remount, ripple in.
+  const { shown: swapped, gridKey, ref: gridRef } = useRippleSwap(shown, String(round));
 
   if (stories.length === 0) return null;
   const count = stories.length;
@@ -90,7 +94,7 @@ export function ContinueThread({ stories, currentHref, variant }: Props) {
     </button>
   );
 
-  const cards = shown.map((s) => (
+  const cards = swapped.map((s) => (
     <ArticleCard
       key={s.href}
       variant={variant === "strip" ? "2up" : "5up"}
@@ -125,13 +129,13 @@ export function ContinueThread({ stories, currentHref, variant }: Props) {
       )}
       <p className={styles.srOnly} aria-live="polite">{status}</p>
       {variant === "strip" ? (
-        <ul key={round} className={strip.grid} data-reveal-children>
+        <ul key={gridKey} ref={gridRef} className={strip.grid} data-reveal-children>
           {cards.map((card, i) => (
-            <li key={shown[i].href} className={strip.item}>{card}</li>
+            <li key={swapped[i].href} className={strip.item}>{card}</li>
           ))}
         </ul>
       ) : (
-        <div key={round} className={row.grid} data-reveal-children>
+        <div key={gridKey} ref={gridRef} className={row.grid} data-reveal-children>
           {cards}
         </div>
       )}

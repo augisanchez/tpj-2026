@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { motion, type Variants } from "motion/react";
+import { useRippleSwap } from "@/lib/use-ripple-swap";
 import { ArticleCard } from "./ArticleCard";
 import { EmptyState } from "./EmptyState";
 import { PhotographerAvatar } from "./PhotographerAvatar";
@@ -24,29 +24,9 @@ type Props = {
 
 type View = "photographs" | "interviews" | "writing" | "appears";
 
-// Cascade: cover -> identity -> bio/socials -> articles header ->
-// articles grid. Container drives the stagger orchestration; each
-// item is a motion.div that picks up the active variant via
-// inheritance. Items lift 18px while fading in — slightly more
-// than the page-level rise (16px) so the per-section
-// arrival feels distinct from the overall route arrival.
-const containerVariants: Variants = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.12,
-    },
-  },
-};
-
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 18 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.55, ease: [0.2, 0.6, 0.2, 1] },
-  },
-};
+// Entrance: the same reveals as every other page (MotionRoot): the
+// portrait wipes up, the text rises, the work grid ripples. Switching
+// the Photographs / Interviews tabs runs the site's card swap.
 
 export function PhotographerProfileBody({
   photographer,
@@ -77,6 +57,8 @@ export function PhotographerProfileBody({
       : view === "writing" ? featuresWritten
       : view === "appears" ? appearsIn
       : articles;
+  // Tabs run the site's card swap: fade out, remount, ripple in.
+  const { shown: swappedWork, gridKey, ref: gridRef } = useRippleSwap(shown, view);
 
   // Earliest article year for the "since YYYY" line. Articles are sorted
   // newest first, so the last entry is oldest.
@@ -121,14 +103,9 @@ export function PhotographerProfileBody({
     roles.length > 1 ? `${roles.slice(0, -1).join(", ")} & ${roles[roles.length - 1]}` : roles[0] ?? "Artist";
 
   return (
-    <motion.div
-      className={styles.page}
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
-    >
+    <div className={styles.page}>
       <section className={styles.profile}>
-        <motion.div className={styles.cover} variants={itemVariants}>
+        <div className={styles.cover} data-reveal="wipe">
           <PhotographerAvatar
             name={photographer.name}
             portrait={photographer.portrait ?? undefined}
@@ -137,28 +114,28 @@ export function PhotographerProfileBody({
             widths={[480, 768, 960, 1440]}
             priority
           />
-        </motion.div>
+        </div>
 
         <div className={styles.meta}>
-          <motion.div className={styles.identity} variants={itemVariants}>
+          <div className={styles.identity}>
             <p className={styles.eyebrow} data-reveal>
               {roleLabel}
             </p>
             <h1 className={styles.name} data-reveal="lines">{photographer.name}</h1>
-            {metaLine && <p className={styles.locationCount}>{metaLine}</p>}
+            {metaLine && <p className={styles.locationCount} data-reveal>{metaLine}</p>}
             {photographer.representedBy && (
-              <p className={styles.representedBy}>
+              <p className={styles.representedBy} data-reveal>
                 Represented by {photographer.representedBy}
               </p>
             )}
-          </motion.div>
+          </div>
 
-          <motion.div className={styles.bioColumn} variants={itemVariants}>
+          <div className={styles.bioColumn}>
             {photographer.bio && (
               <p className={styles.bio} data-reveal>{photographer.bio}</p>
             )}
             {photographer.socials.length > 0 && (
-              <div className={styles.socials}>
+              <div className={styles.socials} data-reveal>
                 {photographer.socials.map((s) => (
                   <a
                     key={s.label}
@@ -173,14 +150,15 @@ export function PhotographerProfileBody({
                 ))}
               </div>
             )}
-          </motion.div>
+          </div>
         </div>
       </section>
 
-      <motion.section className={styles.articles} variants={itemVariants}>
+      <section className={styles.articles}>
         {hasTabs && (
           <div
             className={styles.viewSwitch}
+            data-reveal
             role="tablist"
             aria-label={`${photographer.name}'s work`}
           >
@@ -206,15 +184,15 @@ export function PhotographerProfileBody({
           aria-labelledby={hasTabs ? `view-${view}` : undefined}
           className={styles.workPanel}
         >
-          {shown.length > 0 ? (
+          {swappedWork.length > 0 ? (
             <>
               {!hasTabs && (
                 <p className={styles.articlesHead}>
                   {countByType(articles)}
                 </p>
               )}
-              <div className={styles.grid} data-reveal-children>
-                {shown.map((a) => (
+              <div className={styles.grid} key={gridKey} ref={gridRef} data-reveal-children>
+                {swappedWork.map((a) => (
                   <ArticleCard
                     key={a.id}
                     variant="5up"
@@ -247,7 +225,7 @@ export function PhotographerProfileBody({
             />
           )}
         </div>
-      </motion.section>
-    </motion.div>
+      </section>
+    </div>
   );
 }

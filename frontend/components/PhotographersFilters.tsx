@@ -11,6 +11,7 @@ import type { ArtistRole, PhotographerIndexItem } from "@/lib/queries/photograph
 import indexStyles from "./PhotographersIndex.module.css";
 import f from "./FilterBar.module.css";
 import styles from "./PhotographersFilters.module.css";
+import { useRippleSwap } from "@/lib/use-ripple-swap";
 
 type Props = {
   photographers: PhotographerIndexItem[];
@@ -120,6 +121,15 @@ export function PhotographersFilters({ photographers }: Props) {
     });
   }, [filtered]);
 
+  // Switching view or role runs the site's card swap
+  // (lib/use-ripple-swap.ts): the sections fade out, remount, and the
+  // cards ripple in. Search keeps the key, so typing updates live.
+  const {
+    shown: { groups: shownGroups, view: shownView },
+    gridKey,
+    ref: sectionsRef,
+  } = useRippleSwap({ groups: grouped, view }, `${view}:${role}`);
+
   const isFiltering = search.trim().length > 0 || role !== "all";
   const totalCount = photographers.length;
   const filteredCount = filtered.length;
@@ -228,15 +238,15 @@ export function PhotographersFilters({ photographers }: Props) {
           : `${totalCount} ${totalCount === 1 ? "artist" : "artists"}`}
       </p>
 
-      {grouped.length === 0 ? (
+      {shownGroups.length === 0 ? (
         <p className={styles.noResults}>
           {search.trim()
             ? <>No artists match &ldquo;{search.trim()}&rdquo;{role !== "all" ? ` among ${ROLE_LABELS[role].toLowerCase()}` : ""}.</>
             : <>No {ROLE_LABELS[role as ArtistRole]?.toLowerCase()} yet.</>}
         </p>
       ) : (
-        <div className={styles.sections}>
-          {grouped.map(([letter, list], i) => (
+        <div className={styles.sections} key={gridKey} ref={sectionsRef}>
+          {shownGroups.map(([letter, list], i) => (
             <section
               key={letter}
               id={`letter-${letter}`}
@@ -245,16 +255,15 @@ export function PhotographersFilters({ photographers }: Props) {
               <h2 className={styles.letterHeading}>
                 <span className={styles.letterMark}>{letter}</span>
               </h2>
-              {/* Keyed by view and role: switching either remounts the
-                  cards, so MotionRoot replays the diagonal wave (same as
-                  the homepage theme switcher). Search stays instant. */}
+              {/* Switching view or role runs the site's card swap (see
+                  shownGroups above). Search stays instant: typing never
+                  waits on a fade. */}
               <LazyLetterGrid
-                key={`${view}:${role}`}
                 eager={isFiltering || i < 2}
                 people={list}
-                variant={view}
+                variant={shownView}
               >
-                {view === "list" ? (
+                {shownView === "list" ? (
                   <PhotographersIndexList people={list} />
                 ) : (
                   <div className={indexStyles.grid} data-reveal-children>
