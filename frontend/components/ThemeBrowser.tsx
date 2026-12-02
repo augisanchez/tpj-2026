@@ -65,7 +65,26 @@ export function ThemeBrowser({ groups, extras = {}, counts = {} }: Props) {
 
   const select = (slug: string) => setActiveSlug(slug);
 
-  // Phones: keep the active word in view in the scrolling row.
+  // Fade whichever edge of the tab row has more themes past it.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const update = () => {
+      const max = list.scrollWidth - list.clientWidth;
+      list.toggleAttribute("data-more-start", list.scrollLeft > 2);
+      list.toggleAttribute("data-more-end", max - list.scrollLeft > 2);
+    };
+    update();
+    list.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(list);
+    return () => {
+      list.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, []);
+
+  // Keep the active word in view in the scrolling row.
   useEffect(() => {
     if (!mounted.current) {
       mounted.current = true;
