@@ -370,3 +370,12 @@
   width: 100% !important;
   max-width: 100%;
 }
+
+/* Phones: reading text a step larger than the site's 17px floor. The
+   override sits on the body, so paragraphs, lists and interview lines
+   that use --text-body all follow. */
+@media (max-width: 640px) {
+  .body {
+    --text-body: 1.125rem;
+  }
+}
