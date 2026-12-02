@@ -62,7 +62,7 @@
   display: flex;
   flex-wrap: nowrap;
   align-items: flex-start;
-  column-gap: 0.5em;
+  column-gap: 0.65em;
   font-family: var(--font-display), Impact, sans-serif;
   /* One size everywhere: wide screens get a shorter row, not bigger
      words. */
