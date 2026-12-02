@@ -373,6 +373,31 @@ function tpj_genre_definitions() {
 	];
 }
 
+/** Gemini model for "Suggest tags"; Settings → TPJ can override it. */
+const TPJ_GEMINI_DEFAULT_MODEL = 'gemini-3.8-flash';
+
+/**
+ * Fetch one photograph for the model as Gemini inline data. Uploads go
+ * through the media CDN's resizer at 1,200px JPEG; anything else is
+ * fetched as is, up to 4MB. Returns null when it can't be read.
+ */
+function tpj_fetch_image_for_model( $url ) {
+	$path = (string) wp_parse_url( $url, PHP_URL_PATH );
+	if ( 0 === strpos( $path, '/wp-content/uploads/' ) ) {
+		$url = 'https://media.thephotographicjournal.com/cdn-cgi/image/width=1200,quality=80,format=jpeg/tpj' . $path;
+	}
+	$res = wp_remote_get( $url, [ 'timeout' => 20, 'limit_response_size' => 4 * MB_IN_BYTES ] );
+	if ( is_wp_error( $res ) || 200 !== wp_remote_retrieve_response_code( $res ) ) {
+		return null;
+	}
+	$type = strtolower( strtok( (string) wp_remote_retrieve_header( $res, 'content-type' ), ';' ) );
+	$data = wp_remote_retrieve_body( $res );
+	if ( ! in_array( $type, [ 'image/jpeg', 'image/png', 'image/webp' ], true ) || '' === $data ) {
+		return null;
+	}
+	return [ 'mimeType' => $type, 'data' => base64_encode( $data ) ];
+}
+
 add_action( 'rest_api_init', function () {
 	register_rest_route( 'tpj/v1', '/suggest-tags', [
 		'methods'             => 'POST',
@@ -384,9 +409,9 @@ add_action( 'rest_api_init', function () {
 } );
 
 function tpj_rest_suggest_tags( WP_REST_Request $req ) {
-	$key = get_option( 'tpj_anthropic_api_key' );
+	$key = get_option( 'tpj_gemini_api_key' );
 	if ( ! $key ) {
-		return new WP_Error( 'tpj_no_key', 'Tag suggestions need an Anthropic API key (Settings → TPJ).', [ 'status' => 400 ] );
+		return new WP_Error( 'tpj_no_key', 'Tag suggestions need a Gemini API key (Settings → TPJ).', [ 'status' => 400 ] );
 	}
 
 	$title   = sanitize_text_field( (string) $req->get_param( 'title' ) );
@@ -416,30 +441,38 @@ function tpj_rest_suggest_tags( WP_REST_Request $req ) {
 		. "Assign 0 to 3 themes, only when the work is genuinely about that question, visibly and in the text. Incidental presence does not count. When in doubt include the theme with an honest low score.\n\n"
 		. "For every tag give an integer score 0-100 (90+ unmistakable, 75-89 clearly right, 60-74 defensible, below 60 weak) and one short concrete evidence sentence.";
 
-	$item  = [ 'type' => 'object', 'properties' => [ 'slug' => [ 'type' => 'string' ], 'score' => [ 'type' => 'integer' ], 'evidence' => [ 'type' => 'string' ] ], 'required' => [ 'slug', 'score', 'evidence' ], 'additionalProperties' => false ];
+	// Gemini response schema (OpenAPI subset): string enums are fine,
+	// additionalProperties isn't part of it.
+	$item  = [ 'type' => 'OBJECT', 'properties' => [ 'slug' => [ 'type' => 'STRING' ], 'score' => [ 'type' => 'INTEGER' ], 'evidence' => [ 'type' => 'STRING' ] ], 'required' => [ 'slug', 'score', 'evidence' ] ];
 	$gItem = $item; $gItem['properties']['slug']['enum'] = array_keys( $genres );
 	$tItem = $item; $tItem['properties']['slug']['enum'] = array_keys( $themes );
 
-	$blocks = [];
+	// Photographs go inline: up to 5, fetched at 1,200px from the media
+	// CDN (about 100KB each), well under Gemini's 20MB request limit.
+	$parts = [];
 	foreach ( $images as $url ) {
-		$blocks[] = [ 'type' => 'image', 'source' => [ 'type' => 'url', 'url' => $url ] ];
+		$img = tpj_fetch_image_for_model( $url );
+		if ( $img ) {
+			$parts[] = [ 'inlineData' => $img ];
+		}
 	}
-	$blocks[] = [ 'type' => 'text', 'text' => "Type: $type\nTitle: $title\n\nIntro:\n" . ( $intro ?: '(none)' ) . "\n\nFull text:\n" . ( $text ?: '(no text; judge from the photographs)' ) . "\n\nAbove are " . count( $images ) . ' photographs from this article. Tag it.' ];
+	$parts[] = [ 'text' => "Type: $type\nTitle: $title\n\nIntro:\n" . ( $intro ?: '(none)' ) . "\n\nFull text:\n" . ( $text ?: '(no text; judge from the photographs)' ) . "\n\nAbove are " . count( $parts ) . ' photographs from this article. Tag it.' ];
 
-	$res = wp_remote_post( 'https://api.anthropic.com/v1/messages', [
+	$model = get_option( 'tpj_gemini_model' ) ?: TPJ_GEMINI_DEFAULT_MODEL;
+	$res   = wp_remote_post( 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $model ) . ':generateContent', [
 		'timeout' => 90,
-		'headers' => [ 'x-api-key' => $key, 'anthropic-version' => '2023-06-01', 'content-type' => 'application/json' ],
+		'headers' => [ 'x-goog-api-key' => $key, 'content-type' => 'application/json' ],
 		'body'    => wp_json_encode( [
-			'model'         => 'claude-opus-5-5',
-			'max_tokens'    => 4000,
-			'system'        => $system,
-			'messages'      => [ [ 'role' => 'user', 'content' => $blocks ] ],
-			'output_config' => [ 'format' => [ 'type' => 'json_schema', 'schema' => [
-				'type' => 'object',
-				'properties' => [ 'genres' => [ 'type' => 'array', 'items' => $gItem ], 'themes' => [ 'type' => 'array', 'items' => $tItem ] ],
-				'required' => [ 'genres', 'themes' ],
-				'additionalProperties' => false,
-			] ] ],
+			'systemInstruction' => [ 'parts' => [ [ 'text' => $system ] ] ],
+			'contents'          => [ [ 'role' => 'user', 'parts' => $parts ] ],
+			'generationConfig'  => [
+				'responseMimeType' => 'application/json',
+				'responseSchema'   => [
+					'type'       => 'OBJECT',
+					'properties' => [ 'genres' => [ 'type' => 'ARRAY', 'items' => $gItem ], 'themes' => [ 'type' => 'ARRAY', 'items' => $tItem ] ],
+					'required'   => [ 'genres', 'themes' ],
+				],
+			],
 		] ),
 	] );
 	if ( is_wp_error( $res ) ) {
@@ -449,13 +482,14 @@ function tpj_rest_suggest_tags( WP_REST_Request $req ) {
 	if ( 200 !== wp_remote_retrieve_response_code( $res ) ) {
 		return new WP_Error( 'tpj_api', $body['error']['message'] ?? 'Suggestion request failed.', [ 'status' => 502 ] );
 	}
+	// The answer is the last text part that isn't the model's thinking.
 	$json = null;
-	foreach ( (array) ( $body['content'] ?? [] ) as $c ) {
-		if ( 'text' === ( $c['type'] ?? '' ) ) {
-			$json = json_decode( $c['text'], true );
+	foreach ( (array) ( $body['candidates'][0]['content']['parts'] ?? [] ) as $part ) {
+		if ( isset( $part['text'] ) && empty( $part['thought'] ) ) {
+			$json = json_decode( $part['text'], true );
 		}
 	}
-	if ( ! is_array( $json ) ) {
+	if ( ! is_array( $json ) || ! isset( $json['genres'], $json['themes'] ) ) {
 		return new WP_Error( 'tpj_api', 'Could not read the suggestion.', [ 'status' => 502 ] );
 	}
 
@@ -495,27 +529,39 @@ function tpj_rest_suggest_tags( WP_REST_Request $req ) {
 add_action( 'admin_menu', function () {
 	add_options_page( 'TPJ', 'TPJ', 'manage_options', 'tpj-settings', function () {
 		if ( isset( $_POST['tpj_settings_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['tpj_settings_nonce'] ) ), 'tpj_settings' ) ) {
-			$new = trim( sanitize_text_field( wp_unslash( $_POST['tpj_anthropic_api_key'] ?? '' ) ) );
+			$new = trim( sanitize_text_field( wp_unslash( $_POST['tpj_gemini_api_key'] ?? '' ) ) );
 			if ( '' !== $new ) {
-				update_option( 'tpj_anthropic_api_key', $new, false );
+				update_option( 'tpj_gemini_api_key', $new, false );
 			}
 			if ( ! empty( $_POST['tpj_clear_key'] ) ) {
-				delete_option( 'tpj_anthropic_api_key' );
+				delete_option( 'tpj_gemini_api_key' );
+			}
+			$model = trim( sanitize_text_field( wp_unslash( $_POST['tpj_gemini_model'] ?? '' ) ) );
+			if ( '' === $model || TPJ_GEMINI_DEFAULT_MODEL === $model ) {
+				delete_option( 'tpj_gemini_model' );
+			} elseif ( preg_match( '/^[a-z0-9.\-]+$/', $model ) ) {
+				update_option( 'tpj_gemini_model', $model, false );
 			}
 			echo '<div class="notice notice-success"><p>Saved.</p></div>';
 		}
-		$has = (bool) get_option( 'tpj_anthropic_api_key' );
+		$has = (bool) get_option( 'tpj_gemini_api_key' );
 		?>
 		<div class="wrap">
 			<h1>TPJ</h1>
 			<form method="post">
 				<?php wp_nonce_field( 'tpj_settings', 'tpj_settings_nonce' ); ?>
 				<table class="form-table"><tr>
-					<th scope="row"><label for="tpj_anthropic_api_key">Anthropic API key</label></th>
+					<th scope="row"><label for="tpj_gemini_api_key">Gemini API key</label></th>
 					<td>
-						<input type="password" id="tpj_anthropic_api_key" name="tpj_anthropic_api_key" class="regular-text" autocomplete="off" placeholder="<?php echo $has ? '•••••••• (saved)' : 'sk-ant-…'; ?>">
-						<p class="description">Used by “Suggest tags” in the editor.</p>
+						<input type="password" id="tpj_gemini_api_key" name="tpj_gemini_api_key" class="regular-text" autocomplete="off" placeholder="<?php echo $has ? '•••••••• (saved)' : 'AIza…'; ?>">
+						<p class="description">Used by “Suggest tags” in the editor. Use a key from TPJ’s billed Google Cloud project: on the free tier Google may use what we send to improve its models.</p>
 						<?php if ( $has ) : ?><label><input type="checkbox" name="tpj_clear_key" value="1"> Remove saved key</label><?php endif; ?>
+					</td>
+				</tr><tr>
+					<th scope="row"><label for="tpj_gemini_model">Gemini model</label></th>
+					<td>
+						<input type="text" id="tpj_gemini_model" name="tpj_gemini_model" class="regular-text" value="<?php echo esc_attr( get_option( 'tpj_gemini_model' ) ?: TPJ_GEMINI_DEFAULT_MODEL ); ?>">
+						<p class="description">Leave as is unless Google retires it.</p>
 					</td>
 				</tr></table>
 				<?php submit_button(); ?>
@@ -549,7 +595,7 @@ add_action( 'enqueue_block_editor_assets', function () {
 	wp_localize_script( 'tpj-editor-experience', 'tpjEditor', [
 		'themes'  => $themes,
 		'genres'  => tpj_genre_definitions(),
-		'hasKey'  => (bool) get_option( 'tpj_anthropic_api_key' ),
+		'hasKey'  => (bool) get_option( 'tpj_gemini_api_key' ),
 		'isAdmin' => current_user_can( 'manage_options' ),
 	] );
 } );

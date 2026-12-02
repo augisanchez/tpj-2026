@@ -186,7 +186,7 @@
 
 		if ( ! cfg.hasKey ) {
 			return el( PluginDocumentSettingPanel, { name: 'tpj-suggest', title: 'Tag suggestions' },
-				el( 'p', { style: muted }, cfg.isAdmin ? 'Add an Anthropic API key in Settings → TPJ to turn this on.' : 'Ask an administrator to add an API key in Settings → TPJ.' ) );
+				el( 'p', { style: muted }, cfg.isAdmin ? 'Add a Gemini API key in Settings → TPJ to turn this on.' : 'Ask an administrator to add an API key in Settings → TPJ.' ) );
 		}
 
 		var run = function () {

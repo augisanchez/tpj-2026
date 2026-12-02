@@ -13,8 +13,9 @@
   transition: transform 250ms ease-out;
 }
 
-/* A faint hairline along the bar's bottom edge, over the story layer
-   too. The reading progress fills just beneath it. */
+/* A faint hairline along the bar's bottom edge, only while the story
+   bar is showing; it fades with the bar. The reading progress fills
+   just beneath it. */
 .nav::after {
   content: "";
   position: absolute;
@@ -24,6 +25,12 @@
   height: 1px;
   background: var(--border);
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.nav[data-story]::after {
+  opacity: 1;
 }
 
 .nav.hidden {
@@ -323,7 +330,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .story {
+  .story,
+  .nav::after {
     transition: none;
   }
 }
