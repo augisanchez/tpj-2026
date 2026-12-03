@@ -221,7 +221,10 @@ add_filter( 'render_block', function ( $html, $block ) {
 			$extra[] = 'int-q';
 		}
 	} else {
+		// `fig-block` marks figures made in the block editor, so styles meant
+		// only for new content never touch the archive's [fig] figures.
 		$extra[] = 'fig';
+		$extra[] = 'fig-block';
 		if ( preg_match( '/\bis-style-fig-([a-z-]+)\b/', $cls, $m ) ) {
 			$extra[] = 'fig-' . $m[1];
 		} elseif ( 'core/gallery' === $name ) {

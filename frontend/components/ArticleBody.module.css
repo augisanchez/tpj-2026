@@ -182,12 +182,12 @@
   margin-block: 0;
 }
 
-/* Grid layouts (two-up, three-up): the caption is a grid row, so it
-   would sit a whole photo row-gap below the photos. Pull it up so every
-   layout's caption is 16px under its photos, like a single figure. */
-.body > :global(.fig-twoup) > figcaption,
-.body > :global(.fig-two-up) > figcaption,
-.body > :global(.fig-three-up) > figcaption {
+/* New block-editor pairs and trios only (.fig-block, added by the CMS;
+   archive [fig] figures never carry it and keep their spacing). The
+   caption is a grid row, so it would sit a whole photo row-gap below the
+   photos. Pull it up so it is 16px under them, like a single figure. */
+.body > :global(.fig-block.fig-two-up) > figcaption,
+.body > :global(.fig-block.fig-three-up) > figcaption {
   margin-top: calc(16px - var(--fig-row-gap, 0px));
 }
 
