@@ -182,6 +182,15 @@
   margin-block: 0;
 }
 
+/* Grid layouts (two-up, three-up): the caption is a grid row, so it
+   would sit a whole photo row-gap below the photos. Pull it up so every
+   layout's caption is 16px under its photos, like a single figure. */
+.body > :global(.fig-twoup) > figcaption,
+.body > :global(.fig-two-up) > figcaption,
+.body > :global(.fig-three-up) > figcaption {
+  margin-top: calc(16px - var(--fig-row-gap, 0px));
+}
+
 /* Default fig and fullbleed both span the full body content area,
    overriding the body's 680px column for prose. */
 .body > :global(.fig),
@@ -206,6 +215,7 @@
      consecutive figures so the page reads as one consistent rhythm. */
   column-gap: var(--flow-photo);
   row-gap: var(--flow-photo);
+  --fig-row-gap: var(--flow-photo);
 }
 
 .body > :global(.fig-twoup),
@@ -342,6 +352,7 @@
     grid-template-columns: 1fr;
     column-gap: 0;
     row-gap: 32px;
+    --fig-row-gap: 32px;
   }
 }
 
@@ -377,6 +388,7 @@
   .body > :global(.fig-two-up),
   .body > :global(.fig-three-up) {
     row-gap: var(--photo-gap);
+    --fig-row-gap: var(--photo-gap);
   }
   /* Two photographs stacked inside one single-column figure (its flex
      gap is 16px, kept for the caption). */
