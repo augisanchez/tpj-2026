@@ -51,6 +51,7 @@ function tpj_render_fig( $atts, $content = '' ) {
 		[
 			'class'   => '',
 			'caption' => '',
+			'new'     => '',
 		],
 		$atts,
 		'fig'
@@ -65,6 +66,12 @@ function tpj_render_fig( $atts, $content = '' ) {
 	$class_norm = preg_replace( '/[^a-zA-Z0-9-]/', '-', $class_raw );
 	$class_norm = strtolower( $class_norm );
 	$class_attr = $class_norm ? ' fig-' . esc_attr( $class_norm ) : '';
+	// new="1" comes from the editor's "Add photo" panel. It opts the
+	// figure into the new-block caption spacing (.fig-block); archive
+	// [fig]s never carry it, so their captions are unchanged.
+	if ( '' !== $atts['new'] && '0' !== $atts['new'] ) {
+		$class_attr .= ' fig-block';
+	}
 
 	// wpautop runs before do_shortcode and wraps the inner <img> tags in
 	// <p> tags plus stray <br /> separators. Inside a <figure> element
