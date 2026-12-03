@@ -22,7 +22,7 @@ import { describe, pageMetadata, articleJsonLd, isoDate } from "@/lib/seo";
 // Render each page on its first visit, then serve it from Vercel's
 // cache (refreshed hourly, or immediately when WordPress saves). Without
 // this the route renders on every request and every view hits the CMS.
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export async function generateStaticParams() {
   return [];
@@ -115,6 +115,8 @@ export default async function InterviewPage({ params }: Props) {
           people: interview.photographers.map((p) => ({ name: p.name, slug: p.slug })),
         })}
       />
+      {/* Hero + body form the article Safari Reader extracts; end matter stays outside. */}
+      <article className="story-article">
       <Hero
         contentTypeLabel="Interview"
         title={interview.title}
@@ -127,6 +129,7 @@ export default async function InterviewPage({ params }: Props) {
       <EssayIntro text={interview.intro} note={interview.editorialNote} />
 
       <InterviewBody html={bodyHtml} />
+      </article>
       <CameraSignoff type="interview" />
 
       <ArticlePrefooter>

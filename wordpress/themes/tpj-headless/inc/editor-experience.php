@@ -279,6 +279,27 @@ add_filter( 'preview_post_link', function ( $link, $post ) {
 	return tpj_preview_url( $post ) ?: $link;
 }, 10, 2 );
 
+// The block editor ignores preview_post_link for drafts: it previews a
+// draft at the post's own `link` plus ?preview=true, which lands on the
+// CMS instead of the site. In the editor's REST responses only, point an
+// unpublished article's `link` at the signed frontend preview. GraphQL
+// and published posts are untouched. The editor re-reads `link` on every
+// save, and Preview saves first, so the signature is always fresh.
+foreach ( TPJ_EDITOR_ARTICLE_TYPES as $tpj_preview_type ) {
+	add_filter( "rest_prepare_{$tpj_preview_type}", function ( $response, $post, $request ) {
+		if ( 'edit' !== $request['context'] || 'publish' === $post->post_status ) {
+			return $response;
+		}
+		$url  = tpj_preview_url( $post );
+		$data = $response->get_data();
+		if ( $url && isset( $data['link'] ) ) {
+			$data['link'] = $url;
+			$response->set_data( $data );
+		}
+		return $response;
+	}, 10, 3 );
+}
+
 // "View" links: point straight at the frontend path (the frontend also
 // redirects the old plural paths).
 add_filter( 'post_type_link', function ( $link, $post ) {

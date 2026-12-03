@@ -10,10 +10,11 @@ if (!endpoint) {
 
 export const wpClient = new GraphQLClient(endpoint, {
   fetch: (url, init) =>
-    // One hour: WordPress refreshes the affected pages on every save
+    // 24 hours: WordPress refreshes the affected pages on every save
     // (app/api/revalidate), so the timer only bounds staleness for
-    // anything the save hook misses. Shorter windows overload the CMS.
-    fetch(url, { ...init, next: { revalidate: 3600 } }),
+    // anything the save hook misses. Shorter windows overload the CMS
+    // and burn Vercel ISR writes (every timed rebuild is a write).
+    fetch(url, { ...init, next: { revalidate: 86400 } }),
 });
 
 /**

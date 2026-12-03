@@ -123,12 +123,13 @@ async function loadStoryIndex(): Promise<IndexStory[]> {
 
 /**
  * Every published essay, interview and feature, newest first, numbered
- * oldest = No. 1. Cached for an hour as one small entry, so /random,
+ * oldest = No. 1. Cached for a day as one small entry (saves refresh it via the
+ * "story-index" tag), so /random,
  * the 404 photo and the menu share it and the CMS sees at most one
- * rebuild per hour.
+ * timed rebuild per day.
  */
 export const fetchStoryIndex = unstable_cache(loadStoryIndex, ["story-index-v2"], {
-  revalidate: 3600,
+  revalidate: 86400,
   tags: ["story-index"],
 });
 
