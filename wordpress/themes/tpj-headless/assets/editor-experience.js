@@ -242,3 +242,61 @@
 
 	wp.plugins.registerPlugin( 'tpj-editor-experience', { render: Panels } );
 } )( window.wp, window.tpjEditor );
+
+/**
+ * Photo layouts, by the names the team uses for the archive's [fig]
+ * layouts. Each is an Image or Gallery block with a TPJ style preset, so
+ * it can be switched later in Styles. The server turns these into the
+ * same <figure class="fig fig-…"> markup as archive posts.
+ */
+( function ( wp ) {
+	if ( ! wp || ! wp.blocks || ! wp.domReady ) return;
+	var has = function ( attrs, style ) {
+		return ( ' ' + ( ( attrs && attrs.className ) || '' ) + ' ' ).indexOf( ' is-style-' + style + ' ' ) !== -1;
+	};
+	wp.domReady( function () {
+		// The site has no rounded photos.
+		try { wp.blocks.unregisterBlockStyle( 'core/image', 'rounded' ); } catch ( e ) {}
+
+		wp.blocks.registerBlockVariation( 'core/image', {
+			name: 'tpj-photo-two-thirds',
+			title: 'Photo, two-thirds',
+			description: 'One photo at two-thirds of the page width, centred. For verticals and quieter frames.',
+			icon: 'format-image',
+			keywords: [ 'photo', 'two thirds', 'twothirds', 'fig' ],
+			attributes: { className: 'is-style-fig-two-thirds' },
+			scope: [ 'inserter', 'transform' ],
+			isActive: function ( a ) { return has( a, 'fig-two-thirds' ); },
+		} );
+		wp.blocks.registerBlockVariation( 'core/image', {
+			name: 'tpj-photo-margin',
+			title: 'Photo in the margin',
+			description: 'A small photo beside the text, which wraps around it. For portraits and details.',
+			icon: 'align-pull-right',
+			keywords: [ 'photo', 'margin', 'side', 'fig' ],
+			attributes: { className: 'is-style-fig-margin' },
+			scope: [ 'inserter', 'transform' ],
+			isActive: function ( a ) { return has( a, 'fig-margin' ); },
+		} );
+		wp.blocks.registerBlockVariation( 'core/gallery', {
+			name: 'tpj-photo-pair',
+			title: 'Photo pair',
+			description: 'Two photos side by side (two-up). Add more and they continue in pairs.',
+			icon: 'columns',
+			keywords: [ 'photo', 'two up', 'twoup', 'pair', 'diptych', 'fig' ],
+			attributes: { className: 'is-style-fig-two-up' },
+			scope: [ 'inserter', 'transform' ],
+			isActive: function ( a ) { return has( a, 'fig-two-up' ); },
+		} );
+		wp.blocks.registerBlockVariation( 'core/gallery', {
+			name: 'tpj-photo-trio',
+			title: 'Photo trio',
+			description: 'Three photos in a row (three-up).',
+			icon: 'grid-view',
+			keywords: [ 'photo', 'three up', 'threeup', 'trio', 'triptych', 'fig' ],
+			attributes: { className: 'is-style-fig-three-up' },
+			scope: [ 'inserter', 'transform' ],
+			isActive: function ( a ) { return has( a, 'fig-three-up' ); },
+		} );
+	} );
+} )( window.wp );
