@@ -7,7 +7,7 @@ import type { SearchIndex } from "@/lib/search-index";
 
 // Rebuilt with the rest of the site (hourly, or when WordPress saves:
 // app/api/revalidate refreshes this path on every save).
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 const THEME_NAME = new Map(THEMES.map((t) => [t.slug, t.name]));
 
