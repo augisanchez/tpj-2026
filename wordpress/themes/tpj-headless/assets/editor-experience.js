@@ -300,3 +300,173 @@
 		} );
 	} );
 } )( window.wp );
+
+/**
+ * "Add photo" panel for the Code editor. The Code editor has no inserter
+ * or media button, so this panel picks photos from the Media Library and
+ * types an archive-style [fig] shortcode at the cursor:
+ *
+ *   [fig class="two-up" caption="Line one<br />line two" new="1"]<img …/><img …/>[/fig]
+ *
+ * new="1" adds .fig-block, so captions sit 16px under the photos like
+ * the Visual editor's layouts (old archive [fig]s don't carry it).
+ * Captions are written with explicit <br />s because block posts skip
+ * wpautop, so plain line breaks would collapse.
+ */
+( function ( wp ) {
+	if ( ! wp || ! wp.plugins || ! wp.element || ! wp.data ) return;
+	var el = wp.element.createElement;
+	var useState = wp.element.useState;
+	var useSelect = wp.data.useSelect;
+	var C = wp.components;
+	var pkg = wp.editor && wp.editor.PluginDocumentSettingPanel ? wp.editor : wp.editPost;
+	var Panel = pkg && pkg.PluginDocumentSettingPanel;
+	if ( ! Panel ) return;
+	var muted = { color: '#757575', fontSize: '12px', lineHeight: 1.4, margin: '8px 0 0' };
+
+	var LAYOUTS = [
+		{ value: 'full', label: 'Image', help: 'One photo, full width.', cls: '', many: false },
+		{ value: 'twoThirds', label: 'Photo, two-thirds', help: 'One photo, a bit narrower. Good for verticals.', cls: 'two-thirds', many: false },
+		{ value: 'margin', label: 'Photo in the margin', help: 'Small photo with the text wrapping around it.', cls: 'margin', many: false },
+		{ value: 'twoUp', label: 'Photo pair', help: 'Two side by side. Add more and they keep going in pairs.', cls: 'two-up', many: true, per: 2 },
+		{ value: 'threeUp', label: 'Photo trio', help: 'Three in a row.', cls: 'three-up', many: true, per: 3 },
+	];
+	var byValue = function ( v ) { return LAYOUTS.filter( function ( l ) { return l.value === v; } )[ 0 ]; };
+
+	var attr = function ( s ) {
+		return String( s || '' ).replace( /&/g, '&amp;' ).replace( /"/g, '&quot;' ).replace( /</g, '&lt;' ).replace( />/g, '&gt;' );
+	};
+	// Caption: keep simple tags (<strong>, <em>) as typed, make line breaks
+	// explicit, and keep characters that would end the shortcode out.
+	var captionAttr = function ( s ) {
+		return String( s || '' ).trim()
+			.replace( /"/g, '&quot;' ).replace( /\[/g, '&#91;' ).replace( /\]/g, '&#93;' )
+			.replace( /\r\n?/g, '\n' ).replace( /\n/g, '<br />' );
+	};
+
+	function shortcode( layout, photos, caption ) {
+		var l = byValue( layout );
+		var open = '[fig' + ( l.cls ? ' class="' + l.cls + '"' : '' );
+		var cap = captionAttr( caption );
+		if ( cap ) open += ' caption="' + cap + '"';
+		open += ' new="1"]';
+		var imgs = photos.map( function ( p ) {
+			return '<img class="alignnone size-full wp-image-' + p.id + '" src="' + attr( p.url ) + '" alt="' + attr( p.alt ) + '" />';
+		} ).join( '' );
+		return open + imgs + '[/fig]';
+	}
+
+	// Write into the Code editor's textarea through React's own setter, so
+	// the editor records the change as if it had been typed.
+	function insertAtCursor( text ) {
+		var ta = document.querySelector( 'textarea.editor-post-text-editor' );
+		if ( ! ta ) return false;
+		var start = ta.selectionStart != null ? ta.selectionStart : ta.value.length;
+		var end = ta.selectionEnd != null ? ta.selectionEnd : start;
+		var before = ta.value.slice( 0, start );
+		var after = ta.value.slice( end );
+		var pre = before === '' || /\n\n$/.test( before ) ? '' : /\n$/.test( before ) ? '\n' : '\n\n';
+		var post = after === '' || /^\n\n/.test( after ) ? '' : /^\n/.test( after ) ? '\n' : '\n\n';
+		var chunk = pre + text + post;
+		var setter = Object.getOwnPropertyDescriptor( window.HTMLTextAreaElement.prototype, 'value' ).set;
+		setter.call( ta, before + chunk + after );
+		ta.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+		var caret = before.length + chunk.length;
+		ta.focus();
+		ta.setSelectionRange( caret, caret );
+		return true;
+	}
+
+	function AddPhotoPanel() {
+		var mode = useSelect( function ( select ) {
+			var ed = select( 'core/editor' );
+			if ( ed && ed.getEditorMode ) return ed.getEditorMode();
+			var ep = select( 'core/edit-post' );
+			return ep && ep.getEditorMode ? ep.getEditorMode() : 'visual';
+		}, [] );
+		var s1 = useState( 'full' ), layout = s1[ 0 ], setLayout = s1[ 1 ];
+		var s2 = useState( [] ), photos = s2[ 0 ], setPhotos = s2[ 1 ];
+		var s3 = useState( '' ), caption = s3[ 0 ], setCaption = s3[ 1 ];
+		var s4 = useState( null ), note = s4[ 0 ], setNote = s4[ 1 ];
+
+		// Open the panel whenever the Code editor is on, so it's in view.
+		wp.element.useEffect( function () {
+			if ( mode !== 'text' ) return;
+			var ed = wp.data.select( 'core/editor' );
+			var name = 'tpj-add-photo/tpj-add-photo';
+			if ( ed.isEditorPanelOpened && ! ed.isEditorPanelOpened( name ) ) {
+				wp.data.dispatch( 'core/editor' ).toggleEditorPanelOpened( name );
+			}
+		}, [ mode ] );
+
+		if ( mode !== 'text' ) return null;
+		var l = byValue( layout );
+
+		var choose = function () {
+			if ( ! wp.media ) { setNote( { error: true, text: 'The Media Library didn’t load. Reload the page and try again.' } ); return; }
+			var frame = wp.media( {
+				title: l.many ? 'Choose photos for the ' + l.label.toLowerCase() : 'Choose a photo',
+				button: { text: l.many ? 'Use these photos' : 'Use this photo' },
+				library: { type: 'image' },
+				multiple: l.many ? 'add' : false,
+			} );
+			frame.on( 'select', function () {
+				var picked = frame.state().get( 'selection' ).toJSON().map( function ( a ) {
+					return { id: a.id, url: a.url, alt: a.alt || '', thumb: ( a.sizes && a.sizes.thumbnail && a.sizes.thumbnail.url ) || a.url, caption: a.caption || '' };
+				} );
+				setPhotos( picked );
+				setNote( null );
+				if ( ! caption ) {
+					var caps = picked.map( function ( p ) { return p.caption; } ).filter( Boolean );
+					if ( caps.length ) setCaption( caps.join( '\n\n' ) );
+				}
+			} );
+			frame.open();
+		};
+
+		var warn = null;
+		if ( photos.length ) {
+			if ( ! l.many && photos.length > 1 ) warn = 'This layout takes one photo. Only the first will be used.';
+			else if ( l.many && photos.length % l.per ) warn = 'A ' + l.label.toLowerCase() + ' works in sets of ' + l.per + '. The last row will have ' + ( photos.length % l.per ) + '.';
+		}
+
+		var insert = function () {
+			var use = l.many ? photos : photos.slice( 0, 1 );
+			if ( insertAtCursor( shortcode( layout, use, caption ) ) ) {
+				setPhotos( [] ); setCaption( '' );
+				setNote( { text: 'Added where your cursor was. Preview to see it on the site.' } );
+			} else {
+				setNote( { error: true, text: 'Couldn’t find the Code editor. Switch to it (⋮ menu → Code editor) and try again.' } );
+			}
+		};
+
+		return el( Panel, { name: 'tpj-add-photo', title: 'Add photo', initialOpen: true },
+			el( 'p', { style: Object.assign( {}, muted, { margin: '0 0 12px' } ) }, 'Click in the text where the photo should go, then pick a layout and photos here.' ),
+			el( C.RadioControl, {
+				label: 'Layout',
+				selected: layout,
+				options: LAYOUTS.map( function ( x ) { return { value: x.value, label: x.label, description: x.help }; } ),
+				onChange: function ( v ) { setLayout( v ); setNote( null ); },
+			} ),
+			el( 'div', { style: { marginTop: '12px' } },
+				el( C.Button, { variant: 'secondary', onClick: choose }, photos.length ? 'Change photos' : ( l.many ? 'Choose photos' : 'Choose photo' ) ) ),
+			photos.length
+				? el( 'div', { style: { display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '8px' } },
+					photos.map( function ( p ) { return el( 'img', { key: p.id, src: p.thumb, alt: '', style: { width: '56px', height: '56px', objectFit: 'cover' } } ); } ) )
+				: null,
+			warn ? el( 'p', { style: Object.assign( {}, muted, { color: '#8a6d00' } ) }, warn ) : null,
+			el( 'div', { style: { marginTop: '12px' } },
+				el( C.TextareaControl, {
+					label: 'Caption',
+					help: 'Shown under the photo' + ( l.many ? 's as one caption.' : '.' ) + ' Line breaks are kept.',
+					value: caption,
+					rows: 4,
+					onChange: setCaption,
+				} ) ),
+			el( C.Button, { variant: 'primary', onClick: insert, disabled: ! photos.length }, 'Add to article' ),
+			note ? el( 'p', { style: Object.assign( {}, muted, note.error ? { color: '#b32d2e' } : {} ) }, note.text ) : null
+		);
+	}
+
+	wp.plugins.registerPlugin( 'tpj-add-photo', { render: AddPhotoPanel } );
+} )( window.wp );
