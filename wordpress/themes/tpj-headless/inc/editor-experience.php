@@ -195,12 +195,15 @@ function tpj_render_editorial_dashboard() {
 /* ------------------------------------------------------------------ */
 
 add_action( 'init', function () {
-	foreach ( [ 'fullbleed' => 'Full bleed', 'two-thirds' => 'Two-thirds', 'margin' => 'Margin' ] as $slug => $label ) {
+	// The archive's [fig] layouts, by the names the team uses. "Full bleed"
+	// was dropped: it renders the same as a plain photo and the archive
+	// never used it. Old blocks with that class still render (the mapping
+	// below is generic).
+	foreach ( [ 'two-thirds' => 'Two-thirds', 'margin' => 'Margin' ] as $slug => $label ) {
 		register_block_style( 'core/image', [ 'name' => 'fig-' . $slug, 'label' => $label ] );
 	}
-	foreach ( [ 'two-up' => 'Two-up', 'three-up' => 'Three-up', 'fullbleed' => 'Full bleed' ] as $slug => $label ) {
-		register_block_style( 'core/gallery', [ 'name' => 'fig-' . $slug, 'label' => $label ] );
-	}
+	register_block_style( 'core/gallery', [ 'name' => 'fig-two-up', 'label' => 'Two-up', 'is_default' => true ] );
+	register_block_style( 'core/gallery', [ 'name' => 'fig-three-up', 'label' => 'Three-up' ] );
 	register_block_style( 'core/paragraph', [ 'name' => 'question', 'label' => 'Question' ] );
 } );
 
@@ -218,9 +221,18 @@ add_filter( 'render_block', function ( $html, $block ) {
 			$extra[] = 'int-q';
 		}
 	} else {
+		// `fig-block` marks figures made in the block editor, so styles meant
+		// only for new content never touch the archive's [fig] figures.
 		$extra[] = 'fig';
+		$extra[] = 'fig-block';
 		if ( preg_match( '/\bis-style-fig-([a-z-]+)\b/', $cls, $m ) ) {
 			$extra[] = 'fig-' . $m[1];
+		} elseif ( 'core/gallery' === $name ) {
+			// Two-up is the gallery default, as it is in the archive.
+			$extra[] = 'fig-two-up';
+		}
+		if ( 'core/gallery' === $name ) {
+			$html = tpj_flatten_gallery( $html );
 		}
 	}
 	if ( ! $extra ) {
@@ -240,6 +252,41 @@ add_filter( 'render_block', function ( $html, $block ) {
 		1
 	);
 }, 10, 2 );
+
+/**
+ * A gallery block nests one <figure> per photo. The archive's [fig]
+ * markup is one <figure> holding the photos and a single caption, and
+ * the frontend's two-up / three-up grid is built for that. Unwrap the
+ * inner figures so new galleries render exactly like archive ones.
+ * Per-photo captions join the gallery caption, in order.
+ */
+function tpj_flatten_gallery( $html ) {
+	$caps = [];
+	$html = preg_replace_callback(
+		'#<figure\b[^>]*\bwp-block-image\b[^>]*>(.*?)</figure>#s',
+		function ( $m ) use ( &$caps ) {
+			$inner = $m[1];
+			if ( preg_match( '#<figcaption\b[^>]*>(.*?)</figcaption>#s', $inner, $c ) ) {
+				if ( '' !== trim( wp_strip_all_tags( $c[1] ) ) ) {
+					$caps[] = trim( $c[1] );
+				}
+				$inner = str_replace( $c[0], '', $inner );
+			}
+			return trim( $inner );
+		},
+		$html
+	);
+	if ( ! $caps ) {
+		return $html;
+	}
+	$joined = implode( '<br /><br />', $caps );
+	if ( preg_match( '#<figcaption\b[^>]*>(.*?)</figcaption>#s', $html, $g ) ) {
+		$all = trim( $g[1] ) !== '' ? $joined . '<br /><br />' . trim( $g[1] ) : $joined;
+		return str_replace( $g[0], '<figcaption class="wp-element-caption">' . $all . '</figcaption>', $html );
+	}
+	$pos = strrpos( $html, '</figure>' );
+	return false === $pos ? $html : substr_replace( $html, '<figcaption class="wp-element-caption">' . $joined . '</figcaption>', $pos, 0 );
+}
 
 // Editor preview of the layouts, so the canvas resembles the site.
 add_action( 'enqueue_block_editor_assets', function () {
@@ -605,7 +652,7 @@ add_action( 'enqueue_block_editor_assets', function () {
 	wp_enqueue_script(
 		'tpj-editor-experience',
 		get_stylesheet_directory_uri() . '/' . $rel,
-		[ 'wp-plugins', 'wp-edit-post', 'wp-editor', 'wp-element', 'wp-components', 'wp-data', 'wp-hooks', 'wp-api-fetch', 'wp-core-data' ],
+		[ 'wp-plugins', 'wp-edit-post', 'wp-editor', 'wp-element', 'wp-components', 'wp-data', 'wp-hooks', 'wp-api-fetch', 'wp-core-data', 'wp-blocks', 'wp-dom-ready' ],
 		filemtime( get_stylesheet_directory() . '/' . $rel ),
 		true
 	);

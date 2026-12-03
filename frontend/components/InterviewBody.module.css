@@ -196,6 +196,7 @@
   grid-template-columns: 1fr 1fr;
   column-gap: var(--flow-photo);
   row-gap: var(--flow-photo);
+  --fig-row-gap: var(--flow-photo);
 }
 
 .body > :global(.fig-three-up) {
@@ -203,6 +204,7 @@
   grid-template-columns: 1fr 1fr 1fr;
   column-gap: var(--flow-photo);
   row-gap: var(--flow-photo);
+  --fig-row-gap: var(--flow-photo);
 }
 
 .body > :global(.fig-twoup) figcaption,
@@ -218,6 +220,15 @@
   letter-spacing: 0.01em;
   color: var(--muted);
   margin: 0;
+}
+
+/* New block-editor pairs and trios only (.fig-block, added by the CMS;
+   archive [fig] figures never carry it and keep their spacing). The
+   caption is a grid row, so it would sit a whole photo row-gap below the
+   photos. Pull it up so it is 16px under them, like a single figure. */
+.body > :global(.fig-block.fig-two-up) > figcaption,
+.body > :global(.fig-block.fig-three-up) > figcaption {
+  margin-top: calc(16px - var(--fig-row-gap, 0px));
 }
 
 .body > :global(.fig-margin) {
@@ -250,6 +261,7 @@
     grid-template-columns: 1fr;
     column-gap: 0;
     row-gap: 32px;
+    --fig-row-gap: 32px;
   }
   .body > :global(.fig-margin) {
     max-width: 100%;
@@ -331,6 +343,7 @@
   .body > :global(.fig-two-up),
   .body > :global(.fig-three-up) {
     row-gap: var(--photo-gap);
+    --fig-row-gap: var(--photo-gap);
   }
   /* Two photographs stacked inside one single-column figure (its flex
      gap is 16px, kept for the caption). */
