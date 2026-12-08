@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import Script from "next/script";
 import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
 import { MotionRoot } from "@/components/MotionRoot";
@@ -10,6 +11,11 @@ import { SkipToContent } from "@/components/SkipToContent";
 import "./globals.css";
 import { SITE_NAME, DEFAULT_SHARE_IMAGE, SITE_URL } from "@/lib/seo";
 import { CDN_BASE } from "@/lib/cdn";
+
+// Cloudflare Web Analytics: cookieless page views, so no consent banner.
+// The site token comes from the Cloudflare dashboard (Analytics & Logs >
+// Web Analytics). Unset on local dev and previews, so they don't count.
+const CF_ANALYTICS_TOKEN = process.env.NEXT_PUBLIC_CF_ANALYTICS_TOKEN;
 
 const IMAGE_ORIGIN = (() => {
   try {
@@ -120,6 +126,13 @@ export default function RootLayout({
         <SearchOverlay />
         <NavTooltips />
         <RouteAnnouncer />
+        {CF_ANALYTICS_TOKEN && (
+          <Script
+            src="https://static.cloudflareinsights.com/beacon.min.js"
+            data-cf-beacon={JSON.stringify({ token: CF_ANALYTICS_TOKEN, spa: true })}
+            strategy="afterInteractive"
+          />
+        )}
       </body>
     </html>
   );
