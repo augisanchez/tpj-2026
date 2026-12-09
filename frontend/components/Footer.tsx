@@ -2,6 +2,7 @@ import { NavLink as Link } from "./SmartLink";
 import { SOCIAL_LINKS } from "@/lib/social";
 import { Icon, type IconName } from "./Icon";
 import styles from "./Footer.module.css";
+import { CookieSettingsButton } from "./Analytics";
 
 // Text-led: an icon, when given, sits before the word at text size.
 const FOOTER_LINKS: { label: string; href: string; icon?: IconName }[] = [
@@ -42,6 +43,8 @@ export function Footer() {
               {link.label}
             </Link>
           ))}
+          {/* Reopens the consent banner, so a reader can change their mind. */}
+          <CookieSettingsButton className={`${styles.link} ${styles.linkButton}`} />
         </nav>
         {/* The journal's own accounts. Quiet: ink outlines that fill on
             hover, the handle in the shared tooltip. */}

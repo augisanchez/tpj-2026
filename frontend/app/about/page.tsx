@@ -103,6 +103,19 @@ export default function AboutPage() {
             ))}
           </div>
         </section>
+
+        <div className={styles.divider} aria-hidden="true" />
+
+        {/* The cookie note the consent banner promises (lib/analytics.ts). */}
+        <section className={styles.mission} id="cookies">
+          <p className={styles.paragraph}>
+            <strong>Cookies, briefly.</strong>{" "}If you say yes to the banner,
+            Google Analytics counts which pages you read, roughly where you
+            read from, and on what kind of device. That&rsquo;s it. No ads,
+            and nothing about you is sold. Changed your mind? Use Cookie
+            settings at the bottom of any page.
+          </p>
+        </section>
       </div>
     </>
   );

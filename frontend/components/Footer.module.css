@@ -53,6 +53,14 @@
   opacity: 0.6;
 }
 
+/* "Cookie settings" is a button that looks like the links. */
+.linkButton {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
 .icon {
   margin-right: 0.5em;
 }

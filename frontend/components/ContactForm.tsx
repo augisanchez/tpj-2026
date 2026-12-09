@@ -3,6 +3,7 @@
 import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import { useState, type FormEvent } from "react";
 import styles from "./SubmissionForm.module.css";
+import { track } from "@/lib/analytics";
 
 const BASIN_ENDPOINT = process.env.NEXT_PUBLIC_BASIN_CONTACT_ENDPOINT ?? "";
 
@@ -101,6 +102,7 @@ export function ContactForm() {
       });
 
       if (!response.ok) throw new Error(`Basin responded ${response.status}`);
+      track("contact_form_sent");
       setStatus("success");
     } catch {
       setStatus("error");

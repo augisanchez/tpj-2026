@@ -1,0 +1,106 @@
+/* Consent banner: a small printed card in the bottom-left corner, not a
+   page-wide bar. It doesn't block the page (no overlay, no focus trap),
+   so readers can ignore it and keep reading. Both buttons are the same
+   size, so saying no is as easy as saying yes. */
+.banner {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 150; /* under the filters sheet (200) */
+  width: min(400px, calc(100vw - 32px));
+  background: var(--paper-grain-layer), var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.12);
+  padding: 20px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: consent-in 240ms ease-out both;
+}
+
+@keyframes consent-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner {
+    animation: none;
+  }
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  /* The house tag: a small signal-green square, like the type chips. */
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  background: var(--acid-signal);
+  outline: 1px solid var(--text);
+  vertical-align: 1px;
+}
+
+.body {
+  margin: 0;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.accept,
+.decline {
+  flex: 1;
+  min-height: 44px;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-radius: var(--radius);
+  border: 1px solid var(--text);
+  padding: 0 16px;
+  cursor: pointer;
+  transition: background 150ms ease-out, color 150ms ease-out;
+}
+
+.accept {
+  background: var(--text);
+  color: var(--surface);
+}
+
+.decline {
+  background: transparent;
+  color: var(--text);
+}
+
+.accept:hover,
+.decline:hover {
+  background: var(--chip-bg);
+  color: var(--text);
+}
+
+.accept:focus-visible,
+.decline:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

@@ -3,6 +3,7 @@
 import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import { useState, type FormEvent } from "react";
 import styles from "./SubmissionForm.module.css";
+import { track } from "@/lib/analytics";
 
 const BASIN_ENDPOINT = process.env.NEXT_PUBLIC_BASIN_ENDPOINT ?? "";
 
@@ -146,6 +147,7 @@ export function SubmissionForm() {
       });
 
       if (!response.ok) throw new Error(`Basin responded ${response.status}`);
+      track("photo_essay_submitted");
       setStatus("success");
     } catch {
       setStatus("error");

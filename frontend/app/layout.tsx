@@ -8,6 +8,7 @@ import { SearchOverlay } from "@/components/SearchOverlay";
 import { NavTooltips } from "@/components/NavTooltips";
 import { RouteAnnouncer } from "@/components/RouteAnnouncer";
 import { SkipToContent } from "@/components/SkipToContent";
+import { Analytics } from "@/components/Analytics";
 import "./globals.css";
 import { SITE_NAME, DEFAULT_SHARE_IMAGE, SITE_URL } from "@/lib/seo";
 import { CDN_BASE } from "@/lib/cdn";
@@ -126,6 +127,8 @@ export default function RootLayout({
         <SearchOverlay />
         <NavTooltips />
         <RouteAnnouncer />
+        {/* GA4, opt-in: consent banner + page views (lib/analytics.ts). */}
+        <Analytics />
         {CF_ANALYTICS_TOKEN && (
           <Script
             src="https://static.cloudflareinsights.com/beacon.min.js"
