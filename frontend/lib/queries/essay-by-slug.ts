@@ -142,7 +142,9 @@ export async function fetchEssayBySlug(
       })
     : "";
   const { body, credits } = splitCredits(
-    photographers.length > 0 ? stripPhotographerBlob(rawBody) : rawBody
+    photographers.length > 0
+      ? stripPhotographerBlob(rawBody, photographers.filter((p) => p.bio).map((p) => p.name))
+      : rawBody
   );
 
   const intro = raw.articleIntro ? raw.articleIntro.trim() : null;

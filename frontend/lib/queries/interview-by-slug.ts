@@ -144,7 +144,9 @@ export async function fetchInterviewBySlug(
       })
     : "";
   const { body, credits } = splitCredits(
-    photographers.length > 0 ? stripPhotographerBlob(rawBody) : rawBody
+    photographers.length > 0
+      ? stripPhotographerBlob(rawBody, photographers.filter((p) => p.bio).map((p) => p.name))
+      : rawBody
   );
 
   // The note comes from the WordPress field (interviews default to the
