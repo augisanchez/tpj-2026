@@ -291,6 +291,28 @@ export function creditsToDefinitionList(lines: string[]): string {
 }
 
 /**
+ * A few legacy stories carry the bio block without the circletar marker
+ * (8 of 755 in Dec 2026, e.g. /essay/collaboration). There the block
+ * starts at the first paragraph after the last photograph that opens
+ * with a credited photographer's name ("SHELBIE DIMOND", "Matt Fry is
+ * a..."). Callers pass only names whose structured bio will render, so
+ * the bio is never lost. Returns -1 when nothing matches.
+ */
+function unmarkedBioStart(html: string, names: string[]): number {
+  const wanted = names.map((n) => n.trim().toLowerCase()).filter((n) => n.length > 2);
+  if (wanted.length === 0) return -1;
+  const lastFig = html.lastIndexOf("</figure>");
+  if (lastFig === -1) return -1;
+  const re = /<p\b[^>]*>([\s\S]*?)<\/p>/gi;
+  re.lastIndex = lastFig;
+  for (let m = re.exec(html); m; m = re.exec(html)) {
+    const text = creditText(m[1]).replace(/&#8217;|&rsquo;/g, "’").toLowerCase();
+    if (wanted.some((n) => text.startsWith(n))) return m.index;
+  }
+  return -1;
+}
+
+/**
  * Strip the legacy photographer block (everything from
  * `<div class="circletar"></div>` to end of content) so the structured
  * Photographer card at the bottom of the article isn't visually duplicated
@@ -299,8 +321,9 @@ export function creditsToDefinitionList(lines: string[]): string {
  * hair...) are kept and re-added as a colophon: a definition list of
  * label / name pairs.
  */
-export function stripPhotographerBlob(html: string): string {
-  const idx = html.toLowerCase().indexOf('<div class="circletar"');
+export function stripPhotographerBlob(html: string, names: string[] = []): string {
+  let idx = html.toLowerCase().indexOf('<div class="circletar"');
+  if (idx === -1) idx = unmarkedBioStart(html, names);
   if (idx === -1) return html;
   const before = html.slice(0, idx);
   const trimmed = before.replace(
