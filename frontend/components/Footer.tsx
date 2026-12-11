@@ -3,6 +3,7 @@ import { SOCIAL_LINKS } from "@/lib/social";
 import { Icon, type IconName } from "./Icon";
 import styles from "./Footer.module.css";
 import { CookieSettingsButton } from "./Analytics";
+import { READER_SURVEY_URL } from "@/lib/survey";
 
 // Text-led: an icon, when given, sits before the word at text size.
 const FOOTER_LINKS: { label: string; href: string; icon?: IconName }[] = [
@@ -43,6 +44,16 @@ export function Footer() {
               {link.label}
             </Link>
           ))}
+          {/* Off-site: the survey runs on Hotjar's own page. */}
+          <a
+            href={READER_SURVEY_URL}
+            className={styles.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Reader survey (opens in a new tab)"
+          >
+            Reader survey
+          </a>
           {/* Reopens the consent banner, so a reader can change their mind. */}
           <CookieSettingsButton className={`${styles.link} ${styles.linkButton}`} />
         </nav>
