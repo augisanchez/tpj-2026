@@ -38,6 +38,11 @@ const LOGO_DELAY_MS = 250;
 /** Last resort: if the route never changes (a link that redirects back
  *  to the page it's on), put the current page back. */
 const STUCK_MS = 12000;
+/** Safety net: once a page has settled, anything still hidden on screen
+ *  after this long is shown as is (Safari can drop a decode or a reveal). */
+const RESCUE_MS = 2500;
+/** Longest a blur-up image waits on img.decode() before swapping anyway. */
+const DECODE_CAP_MS = 1500;
 
 const trimSlash = (p: string) => p.replace(/\/+$/, "") || "/";
 
@@ -108,6 +113,31 @@ export function MotionRoot() {
   };
 
   /* ---------------- reveals ---------------- */
+
+  // Safety net for Safari (Lou, 12/13: hero photo stuck on its placeholder
+  // and the title never appeared after a page change). Shows loaded images
+  // and on-screen blocks that are still hidden, with no animation.
+  const rescue = () => {
+    document
+      .querySelectorAll<HTMLImageElement>("img[data-fade], [data-img-body] img")
+      .forEach((img) => {
+        if (img.complete && img.naturalWidth > 0 && !img.dataset.ld) img.dataset.ld = "1";
+      });
+    if (phase.current !== "idle") return;
+    const vh = window.innerHeight;
+    document.querySelectorAll<HTMLElement>(REVEAL_SELECTOR).forEach((el) => {
+      if (el.classList.contains("rv-in")) return;
+      const r = el.getBoundingClientRect();
+      if (r.bottom <= 0 || r.top >= vh || (r.width === 0 && r.height === 0)) return;
+      seen.current.add(el);
+      watching.current.delete(el);
+      if (el.dataset.reveal === "lines") splitLines(el);
+      el.classList.add("rv-in", "rv-instant");
+    });
+  };
+  const scheduleRescue = () => {
+    window.setTimeout(rescue, RESCUE_MS);
+  };
 
   // Wave: each item's delay grows with its distance from the batch's
   // top-left corner (across + down the viewport), so a grid ripples
@@ -246,6 +276,7 @@ export function MotionRoot() {
     root.classList.add("motion-on");
     active.current = true;
     register();
+    scheduleRescue();
 
     let raf = 0;
     const mo = new MutationObserver(() => {
@@ -280,11 +311,18 @@ export function MotionRoot() {
       if (img.dataset.lqip !== undefined && typeof img.decode === "function") {
         if (img.dataset.decoding) return;
         img.dataset.decoding = "1";
+        // Safari can leave decode() pending forever, which kept the blur
+        // placeholder up. Swap after DECODE_CAP_MS whatever happens.
+        const done = () => {
+          img.dataset.ld = "1";
+        };
+        const cap = window.setTimeout(done, DECODE_CAP_MS);
         img
           .decode()
           .catch(() => {})
           .then(() => {
-            img.dataset.ld = "1";
+            window.clearTimeout(cap);
+            done();
           });
         return;
       }
@@ -402,6 +440,9 @@ export function MotionRoot() {
             setLogoVisible(false);
             pending.current = null;
             phase.current = "idle";
+            register();
+            check();
+            scheduleRescue();
           }, STUCK_MS),
         );
       }, EXIT_MS);
@@ -409,6 +450,7 @@ export function MotionRoot() {
 
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   // When the new route has rendered (not its loading state), hand off.
@@ -446,6 +488,7 @@ export function MotionRoot() {
           phase.current = "idle";
           register();
           check();
+          scheduleRescue();
         }, shown ? 200 : 0);
       }, wait);
     };
