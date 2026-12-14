@@ -323,11 +323,20 @@ body.is-leaving main,
 body.is-leaving footer {
   opacity: 0;
   transition: opacity 200ms var(--ease-in) 140ms;
+  /* Fail-open: if the page change never hands off (JavaScript stalled,
+     Safari paused it), the page comes back after 6s with no help from JS. */
+  animation: tpj-failopen 300ms linear 6s forwards;
 }
 
 body.is-arriving main,
 body.is-arriving footer {
   animation: tpj-arrive 300ms var(--ease-out) both;
+}
+
+/* Fail-open keyframes: hidden states end visible after a delay, in CSS
+   alone, so a stalled script can delay content but never hide it. */
+@keyframes tpj-failopen {
+  to { opacity: 1; }
 }
 
 @keyframes tpj-arrive {
@@ -409,6 +418,9 @@ body.is-arriving footer {
 .img-fade img[data-fade]:not([data-ld]),
 .img-fade [data-img-body] img:not([data-ld]) {
   opacity: 0;
+  /* Fail-open: if the loaded mark never arrives, show the image anyway
+     after 4s. An image still downloading is blank, so this costs nothing. */
+  animation: tpj-failopen 400ms linear 4s forwards;
 }
 
 .img-fade img[data-fade][data-ld],

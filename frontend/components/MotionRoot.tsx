@@ -44,7 +44,43 @@ const RESCUE_MS = 2500;
 /** Longest a blur-up image waits on img.decode() before swapping anyway. */
 const DECODE_CAP_MS = 1500;
 
+/** How often the watchdog looks for content left hidden on screen. */
+const WATCHDOG_MS = 1000;
+/** A block on screen and still hidden for this long is shown as is. */
+const ONSCREEN_GRACE_MS = 1500;
+
 const trimSlash = (p: string) => p.replace(/\/+$/, "") || "/";
+
+/**
+ * requestAnimationFrame with a timer backup. Safari pauses rAF in hidden
+ * windows and slows it in Low Power Mode, on battery and on iPad, so
+ * nothing that shows content may wait on rAF alone. Whichever fires
+ * first runs the callback, once. Returns a cancel function.
+ */
+function nextFrame(cb: () => void, backupMs = 100): () => void {
+  let done = false;
+  const run = () => {
+    if (done) return;
+    done = true;
+    cancelAnimationFrame(r);
+    window.clearTimeout(t);
+    cb();
+  };
+  const r = requestAnimationFrame(run);
+  const t = window.setTimeout(run, backupMs);
+  return () => {
+    done = true;
+    cancelAnimationFrame(r);
+    window.clearTimeout(t);
+  };
+}
+
+/** Count of safety-net interventions, readable as html[data-rescued]. */
+function noteRescue(kind: string) {
+  const root = document.documentElement;
+  root.dataset.rescued = String(Number(root.dataset.rescued || 0) + 1);
+  root.dataset.rescuedLast = kind;
+}
 
 type Phase = "idle" | "leaving" | "loading";
 
@@ -117,26 +153,50 @@ export function MotionRoot() {
   // Safety net for Safari (Lou, 12/13: hero photo stuck on its placeholder
   // and the title never appeared after a page change). Shows loaded images
   // and on-screen blocks that are still hidden, with no animation.
-  const rescue = () => {
+  // graceMs: how long a block must have been on screen before it is
+  // forced (0 = now). Tracks when each hidden block was first seen there.
+  const onScreenSince = useRef<WeakMap<Element, number>>(new WeakMap());
+  const rescue = (graceMs = 0) => {
     document
       .querySelectorAll<HTMLImageElement>("img[data-fade], [data-img-body] img")
       .forEach((img) => {
-        if (img.complete && img.naturalWidth > 0 && !img.dataset.ld) img.dataset.ld = "1";
+        if (img.complete && img.naturalWidth > 0 && !img.dataset.ld) {
+          img.dataset.ld = "1";
+          noteRescue("image");
+        }
       });
     if (phase.current !== "idle") return;
+    // Idle but still dressed as leaving: the hand-off was lost.
+    if (document.body.classList.contains("is-leaving") || document.querySelector(".rv-out")) {
+      document.querySelectorAll(".rv-out").forEach((el) => el.classList.remove("rv-out"));
+      document.body.classList.remove("is-leaving");
+      setLogoVisible(false);
+      noteRescue("leaving");
+    }
     const vh = window.innerHeight;
+    const now = performance.now();
     document.querySelectorAll<HTMLElement>(REVEAL_SELECTOR).forEach((el) => {
       if (el.classList.contains("rv-in")) return;
       const r = el.getBoundingClientRect();
-      if (r.bottom <= 0 || r.top >= vh || (r.width === 0 && r.height === 0)) return;
+      // Same "in view" test as check(), so a block just under the reveal
+      // line is not forced early.
+      const inView = r.top < vh * 0.92 || (r.bottom <= vh && r.top < vh);
+      if (r.bottom <= 0 || !inView || (r.width === 0 && r.height === 0)) {
+        onScreenSince.current.delete(el);
+        return;
+      }
+      const since = onScreenSince.current.get(el) ?? now;
+      onScreenSince.current.set(el, since);
+      if (now - since < graceMs) return;
       seen.current.add(el);
       watching.current.delete(el);
       if (el.dataset.reveal === "lines") splitLines(el);
       el.classList.add("rv-in", "rv-instant");
+      noteRescue("reveal");
     });
   };
   const scheduleRescue = () => {
-    window.setTimeout(rescue, RESCUE_MS);
+    window.setTimeout(() => rescue(0), RESCUE_MS);
   };
 
   // Wave: each item's delay grows with its distance from the batch's
@@ -171,7 +231,7 @@ export function MotionRoot() {
       if (el.dataset.reveal === "lines") splitLines(el);
       el.style.setProperty("--rv-d", `${Math.round(Math.min(wave, WAVE_CAP_MS))}ms`);
       // next frame so the hidden state paints first
-      requestAnimationFrame(() => el.classList.add("rv-in"));
+      nextFrame(() => el.classList.add("rv-in"));
     });
   };
 
@@ -278,20 +338,46 @@ export function MotionRoot() {
     register();
     scheduleRescue();
 
-    let raf = 0;
+    let cancelReg = () => {};
     const mo = new MutationObserver(() => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(register);
+      cancelReg();
+      cancelReg = nextFrame(register);
     });
     mo.observe(document.body, { childList: true, subtree: true });
-    let sraf = 0;
+    let scrollQueued = false;
     const onScroll = () => {
-      if (!sraf) sraf = requestAnimationFrame(() => { sraf = 0; check(); });
+      if (scrollQueued) return;
+      scrollQueued = true;
+      nextFrame(() => {
+        scrollQueued = false;
+        check();
+      });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+    // Watchdog: a plain timer, independent of rAF, scroll events and the
+    // page-change hand-off. Anything on screen that is still hidden after
+    // ONSCREEN_GRACE_MS is shown; loaded images are marked loaded.
+    const watchdog = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      register();
+      rescue(ONSCREEN_GRACE_MS);
+    }, WATCHDOG_MS);
+    // Coming back to a tab Safari had paused: settle it straight away.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        register();
+        rescue(ONSCREEN_GRACE_MS);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onVisible);
     return () => {
+      cancelReg();
       mo.disconnect();
+      window.clearInterval(watchdog);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", onVisible);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
@@ -365,10 +451,10 @@ export function MotionRoot() {
     document.addEventListener("load", onDone, true);
     document.addEventListener("error", onDone, true);
     scan();
-    let raf = 0;
+    let cancelScan = () => {};
     const mo = new MutationObserver(() => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(scan);
+      cancelScan();
+      cancelScan = nextFrame(scan);
     });
     mo.observe(document.body, { childList: true, subtree: true });
     return () => {
@@ -376,7 +462,7 @@ export function MotionRoot() {
       document.removeEventListener("error", onDone, true);
       mo.disconnect();
       lqipIo?.disconnect();
-      cancelAnimationFrame(raf);
+      cancelScan();
     };
   }, []);
 
@@ -465,7 +551,9 @@ export function MotionRoot() {
     const finish = () => {
       if (cancelled) return;
       if (!ready()) {
-        requestAnimationFrame(finish);
+        // A timer, not rAF: Safari can pause rAF, which left the page
+        // stuck in its leaving state until STUCK_MS.
+        window.setTimeout(finish, 50);
         return;
       }
       clearTimers();
@@ -492,9 +580,10 @@ export function MotionRoot() {
         }, shown ? 200 : 0);
       }, wait);
     };
-    requestAnimationFrame(finish);
+    const cancelFirst = nextFrame(finish, 50);
     return () => {
       cancelled = true;
+      cancelFirst();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
