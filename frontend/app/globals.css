@@ -324,8 +324,10 @@ body.is-leaving footer {
   opacity: 0;
   transition: opacity 200ms var(--ease-in) 140ms;
   /* Fail-open: if the page change never hands off (JavaScript stalled,
-     Safari paused it), the page comes back after 6s with no help from JS. */
-  animation: tpj-failopen 300ms linear 6s forwards;
+     Safari paused it), the page comes back after 8s with no help from JS
+     (LogoStage.module.css lifts the logo at the same time). A slow page
+     keeps the logo up until then, so the wait is visible, not blank. */
+  animation: tpj-failopen 300ms linear 8s forwards;
 }
 
 body.is-arriving main,
@@ -418,9 +420,10 @@ body.is-arriving footer {
 .img-fade img[data-fade]:not([data-ld]),
 .img-fade [data-img-body] img:not([data-ld]) {
   opacity: 0;
-  /* Fail-open: if the loaded mark never arrives, show the image anyway
-     after 4s. An image still downloading is blank, so this costs nothing. */
-  animation: tpj-failopen 400ms linear 4s forwards;
+  /* Fail-open, for when JavaScript is dead (the watchdog marks loaded
+     images within 0.2s otherwise): show the image after 2s. An image
+     still downloading is blank or paints in as it arrives. */
+  animation: tpj-failopen 300ms linear 2s forwards;
 }
 
 .img-fade img[data-fade][data-ld],

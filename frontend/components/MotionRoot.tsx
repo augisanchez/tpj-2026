@@ -37,17 +37,21 @@ const LOGO_MIN_MS = 480;
 const LOGO_DELAY_MS = 250;
 /** Last resort: if the route never changes (a link that redirects back
  *  to the page it's on), put the current page back. */
-const STUCK_MS = 12000;
+const STUCK_MS = 8000;
 /** Safety net: once a page has settled, anything still hidden on screen
  *  after this long is shown as is (Safari can drop a decode or a reveal). */
-const RESCUE_MS = 2500;
+const RESCUE_MS = 600;
 /** Longest a blur-up image waits on img.decode() before swapping anyway. */
-const DECODE_CAP_MS = 1500;
+const DECODE_CAP_MS = 500;
 
 /** How often the watchdog looks for content left hidden on screen. */
-const WATCHDOG_MS = 1000;
-/** A block on screen and still hidden for this long is shown as is. */
-const ONSCREEN_GRACE_MS = 1500;
+const WATCHDOG_MS = 200;
+/** A block on screen and still hidden for this long is shown as is.
+ *  Normal path: the reveal class lands within IMG_WAIT_MS (250ms) plus
+ *  one frame or nextFrame's 100ms backup, so ~350ms. A little slack. */
+const ONSCREEN_GRACE_MS = 450;
+/** A loaded image left without its loaded mark this long gets one. */
+const IMAGE_GRACE_MS = 300;
 
 const trimSlash = (p: string) => p.replace(/\/+$/, "") || "/";
 
@@ -156,14 +160,22 @@ export function MotionRoot() {
   // graceMs: how long a block must have been on screen before it is
   // forced (0 = now). Tracks when each hidden block was first seen there.
   const onScreenSince = useRef<WeakMap<Element, number>>(new WeakMap());
+  const loadedSince = useRef<WeakMap<Element, number>>(new WeakMap());
   const rescue = (graceMs = 0) => {
+    const t = performance.now();
     document
       .querySelectorAll<HTMLImageElement>("img[data-fade], [data-img-body] img")
       .forEach((img) => {
-        if (img.complete && img.naturalWidth > 0 && !img.dataset.ld) {
-          img.dataset.ld = "1";
-          noteRescue("image");
-        }
+        if (img.dataset.ld || !img.complete || img.naturalWidth === 0) return;
+        // A decode in flight has its own cap (DECODE_CAP_MS); leave it.
+        if (img.dataset.decoding) return;
+        // The load event normally marks it right after it completes; only
+        // step in once it has sat loaded and unmarked past IMAGE_GRACE_MS.
+        const since = loadedSince.current.get(img) ?? t;
+        loadedSince.current.set(img, since);
+        if (graceMs && t - since < IMAGE_GRACE_MS) return;
+        img.dataset.ld = "1";
+        noteRescue("image");
       });
     if (phase.current !== "idle") return;
     // Idle but still dressed as leaving: the hand-off was lost.
@@ -357,7 +369,8 @@ export function MotionRoot() {
     window.addEventListener("resize", onScroll);
     // Watchdog: a plain timer, independent of rAF, scroll events and the
     // page-change hand-off. Anything on screen that is still hidden after
-    // ONSCREEN_GRACE_MS is shown; loaded images are marked loaded.
+    // ONSCREEN_GRACE_MS is shown; loaded images are marked loaded. Cheap:
+    // it reads positions only for blocks not yet revealed.
     const watchdog = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
       register();

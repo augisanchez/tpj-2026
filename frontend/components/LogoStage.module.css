@@ -18,6 +18,9 @@
 .overlay.visible {
   opacity: 1;
   visibility: visible;
+  /* Fail-open: lift after 8s even if JavaScript never hides it, in step
+     with body.is-leaving main in globals.css. */
+  animation: logo-failopen 200ms linear 8s forwards;
   transition: opacity 160ms var(--ease-out), visibility 0s;
 }
 
@@ -73,5 +76,12 @@
   .inline .cameraWrap,
   .inline .wordmark {
     animation: none;
+  }
+}
+
+@keyframes logo-failopen {
+  to {
+    opacity: 0;
+    visibility: hidden;
   }
 }
