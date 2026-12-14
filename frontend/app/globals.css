@@ -232,53 +232,54 @@ img {
 
 
 /* ------------------------------------------------------------------ */
-/* Motion system: reveals, page exit, pointer hover                    */
+/* Motion system: reveals, arrival, pointer hover                      */
 /* (components/MotionRoot.tsx drives the classes)                      */
 /* ------------------------------------------------------------------ */
-/* Hidden states apply only once html.motion-on is set, which          */
-/* MotionRoot does after marking the first screen as shown. The server */
-/* HTML is never hidden, so nothing waits on JavaScript to appear.     */
+/* Fail-open by construction: no static style here hides anything.     */
+/* An entrance hides a block only inside its animation (fill-mode      */
+/* backwards covers the wave delay), and the animation's end state is  */
+/* the block's normal style. If the animation never starts, or the     */
+/* browser drops it, the block is simply visible.                      */
 
-.motion-on [data-reveal]:not(.rv-in):not([data-reveal="lines"]),
-.motion-on [data-reveal-children] > *:not(.rv-in),
-.motion-on [data-reveal-scope] figure:not(.rv-in) {
-  opacity: 0;
-  transform: translateY(var(--rise));
+.rv-play {
+  animation: rv-rise var(--dur-enter) var(--ease-out) var(--rv-d, 0ms) backwards;
 }
 
-.motion-on [data-reveal="wipe"]:not(.rv-in),
-.motion-on [data-reveal-scope] figure:not(.rv-in) {
-  opacity: 1;
-  transform: none;
-  clip-path: inset(0 0 100% 0);
+[data-reveal="wipe"].rv-play,
+[data-reveal-scope] figure.rv-play {
+  animation-name: rv-wipe;
+  animation-duration: 760ms;
 }
 
-/* Only wipes keep a clip once revealed. Anything else must not be
-   clipped: text glyphs extend past their box at tight line-heights. */
-[data-reveal="wipe"].rv-in,
-[data-reveal-scope] figure.rv-in {
+/* Line titles animate each line, not the block. */
+[data-reveal="lines"].rv-play {
+  animation: none;
+}
+[data-reveal="lines"].rv-play .rv-line-inner {
+  animation: rv-line 820ms var(--ease-out)
+    calc(var(--rv-d, 0ms) + var(--rv-li, 0) * 60ms) backwards;
+}
+
+/* Wipes keep a full-size clip (rounded frames, hover zoom inside). */
+[data-reveal="wipe"],
+[data-reveal-scope] figure {
   clip-path: inset(0 0 0 0);
 }
 
-/* First screen on a fresh load: shown as rendered, no entrance. */
-/* A frame still showing its loading skeleton keeps that sweep. */
-.rv-instant:not(:has(> img[data-fade]:not([data-ld]))),
-.rv-instant .rv-line-inner {
-  transition: none !important;
-  animation: none !important;
+@keyframes rv-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise));
+  }
 }
 
-.motion-on [data-reveal="lines"]:not(.rv-in) {
-  opacity: 0;
+@keyframes rv-wipe {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
 }
 
-.rv-in {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity var(--dur-enter) var(--ease-out) var(--rv-d, 0ms),
-    transform var(--dur-enter) var(--ease-out) var(--rv-d, 0ms),
-    clip-path 760ms var(--ease-out) var(--rv-d, 0ms);
+@keyframes rv-line {
+  from { transform: translateY(calc(105% + 0.7em)); }
 }
 
 /* Line-by-line titles: each line rises inside its own mask. */
@@ -300,45 +301,12 @@ img {
 
 .rv-line-inner {
   display: block;
-  transform: translateY(calc(105% + 0.7em));
 }
 
-.rv-in .rv-line-inner {
-  transform: none;
-  transition: transform 820ms var(--ease-out)
-    calc(var(--rv-d, 0ms) + var(--rv-li, 0) * 60ms);
-}
-
-/* Page exit: tagged elements on screen leave in reading order, then
-   the rest of the page fades under the logo stage. */
-.rv-out {
-  opacity: 0 !important;
-  transform: translateY(-10px) !important;
-  transition:
-    opacity var(--dur-exit) var(--ease-in) var(--rv-xd, 0ms),
-    transform var(--dur-exit) var(--ease-in) var(--rv-xd, 0ms) !important;
-}
-
-body.is-leaving main,
-body.is-leaving footer {
-  opacity: 0;
-  transition: opacity 200ms var(--ease-in) 140ms;
-  /* Fail-open: if the page change never hands off (JavaScript stalled,
-     Safari paused it), the page comes back after 8s with no help from JS
-     (LogoStage.module.css lifts the logo at the same time). A slow page
-     keeps the logo up until then, so the wait is visible, not blank. */
-  animation: tpj-failopen 300ms linear 8s forwards;
-}
-
+/* Arrival: the new page settles in under its entrances. */
 body.is-arriving main,
 body.is-arriving footer {
   animation: tpj-arrive 300ms var(--ease-out) both;
-}
-
-/* Fail-open keyframes: hidden states end visible after a delay, in CSS
-   alone, so a stalled script can delay content but never hide it. */
-@keyframes tpj-failopen {
-  to { opacity: 1; }
 }
 
 @keyframes tpj-arrive {
@@ -394,12 +362,11 @@ body.is-arriving footer {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rv-in,
-  .rv-in .rv-line-inner,
-  .rv-out {
-    transition: opacity 150ms linear !important;
-    transform: none !important;
-    clip-path: none !important;
+  .rv-play,
+  .rv-play .rv-line-inner,
+  body.is-arriving main,
+  body.is-arriving footer {
+    animation: none !important;
   }
   [data-pz] .pz-media {
     transform: none !important;
@@ -409,34 +376,16 @@ body.is-arriving footer {
 }
 
 /* ---------------------------------------------------------------
-   Image loading. Until an image has loaded, its frame shows the
-   placeholder tone with a soft light sweep (starting after 300ms so
-   fast loads never flash it). On load the image fades in. MotionRoot
-   marks images with data-ld on load/error. html.img-fade is set by
-   the head script and dropped if the app never boots, so images can
-   never stay hidden without JavaScript.
+   Image loading. Images are never hidden. While one loads, its frame
+   shows the placeholder tone with a soft light sweep (starting after
+   300ms so fast loads never flash it), or its blur-up copy. MotionRoot
+   gives images that were still loading data-anim, and data-ld on load:
+   then they fade in (or, with a blur-up, come into focus). If the load
+   mark never arrives, the image just paints in as it downloads.
    Opt in: <img data-fade>, or any image inside [data-img-body].
    --------------------------------------------------------------- */
-.img-fade img[data-fade]:not([data-ld]),
-.img-fade [data-img-body] img:not([data-ld]) {
-  opacity: 0;
-  /* Fail-open, for when JavaScript is dead (the watchdog marks loaded
-     images within 0.2s otherwise): show the image after 2s. An image
-     still downloading is blank or paints in as it arrives. */
-  animation: tpj-failopen 300ms linear 2s forwards;
-}
-
-.img-fade img[data-fade][data-ld],
-.img-fade [data-img-body] img[data-ld] {
-  animation: img-in 1400ms cubic-bezier(0.33, 0, 0.2, 1) both;
-}
-
-/* First-screen images still loading at boot: shown as they stream in
-   (page speed), with no fade, while the skeleton runs behind them. */
-.img-fade img[data-fade][data-instant],
-.img-fade [data-img-body] img[data-instant] {
-  opacity: 1;
-  animation: none;
+img[data-anim][data-ld]:not([data-lqip]) {
+  animation: img-in 1400ms cubic-bezier(0.33, 0, 0.2, 1) backwards;
 }
 
 /* Article body images sit in a frame sized to the photo (see
@@ -462,10 +411,11 @@ body.is-arriving footer {
 }
 
 /* The skeleton: the placeholder tone with a light band sweeping
-   across. Frames that carry white type over the photo (heroes, the
-   quote) set --skeleton-base and --skeleton-sweep to a dark pair so
-   the type stays readable while the photo loads. Hover previews in
-   the Index opt in with [data-skeleton]. */
+   across, behind the image. Frames that carry white type over the
+   photo (heroes, the quote) set --skeleton-base and --skeleton-sweep to
+   a dark pair so the type stays readable while the photo loads. Hover
+   previews in the Index opt in with [data-skeleton]. The sweep stops
+   after about 12s so a missed load mark can't keep it painting. */
 .img-fade :has(> img[data-fade]:not([data-ld]):not([data-lqip])),
 .img-fade [data-img-body] .img-frame:has(> img:not([data-ld]):not([data-lqip])),
 [data-skeleton]:has(> img:not([data-ready])) {
@@ -478,7 +428,7 @@ body.is-arriving footer {
   );
   background-size: 300% 100%;
   background-repeat: no-repeat;
-  animation: img-loader 1.5s cubic-bezier(0.4, 0, 0.2, 1) 300ms infinite both;
+  animation: img-loader 1.5s cubic-bezier(0.4, 0, 0.2, 1) 300ms 8 both;
 }
 
 @keyframes img-in {
@@ -498,20 +448,18 @@ body.is-arriving footer {
     animation: none;
     background-image: none;
   }
-  .img-fade img[data-fade][data-ld],
-  .img-fade [data-img-body] img[data-ld] {
+  img[data-anim][data-ld]:not([data-lqip]) {
     animation-duration: 200ms;
   }
 }
 
 /* ---------------------------------------------------------------
-   Blur-up. TpjImage gives an image a tiny pre-blurred copy of itself
-   (--lqip, about 0.5KB) and data-lqip. Until the real image has loaded
-   and decoded, the image box shows that blur with a faint light sweep,
-   instead of the flat skeleton. Then the photo comes into focus (a
-   short blur-to-sharp, not an opacity fade, so nothing behind it ever
-   shows through). MotionRoot sets data-ld only after img.decode().
-   Images already loaded at mount carry data-cached and skip all of it.
+   Blur-up. TpjImage (and lib/media.ts for body photos) gives an image a
+   tiny pre-blurred copy of itself (--lqip, about 0.5KB) and data-lqip.
+   The copy sits behind the image with a faint light sweep until it has
+   loaded; then the photo comes into focus (a short blur-to-sharp, not an
+   opacity fade, so nothing behind it ever shows through). Images already
+   loaded at mount carry data-cached or no data-anim and skip all of it.
    --------------------------------------------------------------- */
 img[data-lqip] {
   background-color: var(--skeleton-base, var(--placeholder));
@@ -521,24 +469,20 @@ img[data-lqip] {
   background-position: var(--hero-focus, center);
   background-repeat: no-repeat;
 }
-.img-fade img[data-fade][data-lqip]:not([data-ld]) {
-  opacity: 1;
+img[data-lqip]:not([data-ld]):not([data-cached]) {
   background-image:
     linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.16) 50%, transparent 70%),
     var(--lqip);
   background-size: 300% 100%, cover;
   background-position: 100% 0, var(--hero-focus, center);
-  animation: lqip-sweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) 300ms infinite both;
+  animation: lqip-sweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) 300ms 8 both;
 }
-.img-fade img[data-fade][data-lqip][data-ld] {
-  opacity: 1;
+img[data-lqip][data-anim][data-ld] {
   animation: img-focus 320ms cubic-bezier(0.33, 0, 0.2, 1) backwards;
 }
-img[data-lqip][data-cached],
-.img-fade img[data-fade][data-lqip][data-cached] {
+img[data-lqip][data-cached] {
   background-image: none;
   animation: none;
-  opacity: 1;
 }
 
 @keyframes lqip-sweep {
@@ -552,13 +496,13 @@ img[data-lqip][data-cached],
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .img-fade img[data-fade][data-lqip]:not([data-ld]) {
+  img[data-lqip]:not([data-ld]):not([data-cached]) {
     animation: none;
     background-image: var(--lqip);
     background-size: cover;
     background-position: center;
   }
-  .img-fade img[data-fade][data-lqip][data-ld] {
+  img[data-lqip][data-anim][data-ld] {
     animation: none;
   }
 }
